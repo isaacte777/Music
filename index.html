@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Yamaha DM3 · Audio Lab</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=coach1" />
     <link rel="stylesheet" href="console.css" />
   </head>
   <body>
@@ -29,7 +29,7 @@
         <div class="intro">
           <div>
             <h1>Yamaha DM3</h1>
-            <p>Tocá cualquier control de la consola para aprender cómo funciona.</p>
+            <p>Mové un control para saber qué escuchar y comparar el antes y el después.</p>
           </div>
           <div class="actions">
             <button class="btn" data-action="reset"><span data-icon="reset"></span>Restablecer</button>
@@ -76,10 +76,12 @@
     <dialog id="dialog"></dialog>
     <input hidden type="file" accept="audio/*" id="file" />
     <div role="status" id="toast"></div>
+    <div id="coachPreview" aria-hidden="true" hidden><b></b><p></p></div>
     <script src="presets.js"></script>
-    <script src="lessons.js"></script>
+    <script src="lessons.js?v=coach1"></script>
     <script src="assets/demo.js"></script>
     <script src="sound.js"></script>
-    <script src="app.js"></script>
+    <script src="coaching.js?v=coach1"></script>
+    <script src="app.js?v=coach1"></script>
   </body>
 </html>

@@ -1019,11 +1019,6 @@ dialog:has(.rear) {
 .reset-eq {
   margin-top: 12px;
 }
-#effect {
-  font-size: 13px;
-  color: var(--blue);
-  margin-top: 13px;
-}
 .digital button:nth-child(5) i {
   clip-path: polygon(20% 0, 80% 0, 100% 20%, 100% 100%, 0 100%, 0 20%);
   background: linear-gradient(#0b0c0d 30%, #ddd 30% 64%, #111 64%);
@@ -1042,5 +1037,158 @@ dialog:has(.rear) {
     bottom: auto;
     top: 8px;
     font-size: 12px;
+  }
+}
+
+/* Feedback stays below the controls so changing its length never moves a slider. */
+.band-name button {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--blue);
+}
+.band-name svg {
+  width: 15px;
+  height: 15px;
+}
+.coach {
+  padding: 15px 16px;
+  margin-top: 16px;
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 12%, var(--soft));
+  border-radius: 13px;
+}
+.coach-title,
+.comparison {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue);
+  flex-wrap: wrap;
+}
+.coach-title strong {
+  font-size: 14px;
+  letter-spacing: -0.25px;
+}
+.coach-title svg {
+  width: 18px;
+  height: 18px;
+}
+.setting,
+.difference {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.setting {
+  margin-left: auto;
+}
+.coach-copy p,
+#coachPreview p {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.coach-copy .outcome {
+  color: var(--ink);
+  font-weight: 500;
+}
+.coach-copy .suggestion {
+  color: color-mix(in srgb, var(--blue) 22%, var(--muted));
+}
+.coach-copy .notice {
+  color: var(--ink);
+  font-weight: 650;
+}
+.comparison[hidden],
+#coachPreview[hidden] {
+  display: none;
+}
+.comparison {
+  border-top: 1px solid color-mix(in srgb, var(--blue) 18%, var(--soft));
+  margin-top: 12px;
+  padding-top: 12px;
+  gap: 4px;
+}
+.difference {
+  color: var(--muted);
+  margin-right: auto;
+  flex: 1 1 125px;
+  overflow-wrap: anywhere;
+}
+.comparison button {
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 7px;
+  background: var(--card);
+}
+.comparison button[aria-pressed='true'] {
+  background: #245fee;
+  color: #fff;
+}
+#coachPreview {
+  position: fixed;
+  bottom: 12px;
+  right: 50%;
+  transform: translateX(50%);
+  border-radius: 13px;
+  z-index: 15;
+  width: min(430px, 94%);
+  background: var(--card);
+  color: var(--blue);
+  padding: 12px 16px;
+  box-shadow: 0 3px 24px #0a12233d;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+#coachPreview.top-side {
+  bottom: auto;
+  top: 12px;
+}
+#coachPreview.right-side {
+  right: max(2.5%, (100% - 1280px)/2);
+  width: min(370px, 32%);
+  transform: none;
+}
+#coachPreview p {
+  margin-top: 4px;
+  color: var(--ink);
+}
+@media (max-width: 1340px) {
+  .coach {
+    padding: 12px;
+  }
+  .setting {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-height: 830px) and (min-width: 981px) {
+  .guidehead {
+    padding: 10px 17px;
+  }
+  #guide {
+    padding: 13px 17px;
+  }
+  #guide .bands {
+    margin: 11px 0;
+  }
+  #guide .bands button {
+    padding: 7px 0 6px;
+    gap: 4px;
+  }
+  #guide .params {
+    margin: 10px 0;
+    gap: 5px;
+  }
+  #guide .coach {
+    padding: 11px 13px;
+    margin-top: 11px;
+  }
+  #guide .coach-copy p {
+    margin-top: 5px;
+  }
+  #guide .comparison {
+    margin-top: 9px;
+    padding-top: 9px;
   }
 }

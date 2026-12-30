@@ -1,4 +1,4 @@
-﻿const $ = (id) => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 const paths = {
   logo: 'M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 9v6',
   mix: 'M4 3v5m0 4v9M12 3v10m0 4v4M20 3v3m0 4v11M1.6 8h4.8v4H1.6zM9.6 13h4.8v4H9.6zM17.6 6h4.8v4h-4.8z',
@@ -104,6 +104,7 @@ function toBands(a) {
   return a.slice(0, 5).map((f, i) => [f, i ? a[i + 4] : 0, 1]);
 }
 function init() {
+  comparison = null;
   channels = names.map((name, i) => ({
     name,
     on: true,
@@ -462,13 +463,14 @@ function precise(k) {
   input.select();
   $('precision').onsubmit = (e) => {
     e.preventDefault();
-    editing = k;
+    beginMove(k);
     if (k === 'freq') {
       band()[0] = input.valueAsNumber;
+      captureMove(k);
       showValues();
     } else setParam(k, input.valueAsNumber);
     $('dialog').close();
-    $('effect').hidden = false;
+    updateCoach(true);
   };
 }
 function showValues() {
@@ -494,13 +496,12 @@ function showValues() {
   document.querySelector('[data-knob="phones"]').style.transform = 'rotate(' + (phones * 2.7 - 135) + 'deg)';
   const send = document.querySelector('.sendbox button[data-i="' + sendIndex + '"] i');
   send.style.setProperty('--amount', 100 - convert(c.sends[sendIndex]) + '%');
-  const effect = $('effect');
-  if (effect) effect.textContent = effectText();
+  updateCoach(true);
   drawGraph();
   engine.sync();
 }
-function setParam(k, v) {
-  if (panel === 'eq' && ['freq', 'gain', 'q'].includes(k) && $('effect')) $('effect').hidden = false;
+function setParam(k, v, comparing = false) {
+  if (!comparing && (!comparison || comparison.k !== k || comparison.original)) beginMove(k);
   const [, lo, hi, step] = range(k);
   v = +clamp(Math.round(v / step) * step, lo, hi).toFixed(2);
   const c = channel();
@@ -524,71 +525,10 @@ function setParam(k, v) {
     default:
       c[k] = v;
   }
+  if (!comparing) captureMove(k);
   if (['thr', 'ratio', 'gthr'].includes(k)) $('console').querySelector('.dyn').innerHTML = dyn(1) + dyn(2);
   showValues();
 }
-function practiceAdvice(fallback) {
-  const pair = Object.entries(instruments).find(([, index]) => index === selected);
-  if (!pair || selected === 0) return fallback;
-  const [inst] = pair;
-  const match = problems[inst].find((item) => item[1] === point);
-  if (!match) {
-    if (!point)
-      return (
-        'Para ' +
-        inst.toLowerCase() +
-        ', probá empezar en ' +
-        Object.values(presets[inst])[0][0] +
-        ' Hz. Escuchá el cuerpo de la fuente antes de subir el corte.'
-      );
-    return (
-      'En ' +
-      inst.toLowerCase() +
-      ', compará +2 dB y −2 dB en esta banda. Volvé a 0 dB si el cambio no ayuda al instrumento en la mezcla.'
-    );
-  }
-  const [problem, i, hz, g] = match;
-  return (
-    inst +
-    ' · ' +
-    problem +
-    '. Probá ' +
-    (i ? signed(g) + ' dB en ' : 'el corte en ') +
-    hz +
-    ' Hz. Escuchá el resultado en contexto y ajustá en pasos pequeños.'
-  );
-}
-function effectText() {
-  const [hz, g, q] = band();
-  if (!point)
-    return channel().hpf
-      ? 'Atenuás por debajo de ' + hz + ' Hz. Si se pierde cuerpo, bajá el corte.'
-      : 'El filtro está apagado. Encendelo para escuchar el corte.';
-  if (!channel().eq) return 'EQ apagado. Los ajustes se conservan para que puedas comparar.';
-  const zone =
-    hz < 60
-      ? 'subgraves'
-      : hz < 150
-        ? 'graves'
-        : hz < 500
-          ? 'medios bajos'
-          : hz < 2000
-            ? 'medios'
-            : hz < 5000
-              ? 'medios altos'
-              : hz < 10000
-                ? 'agudos'
-                : 'aire';
-  return (
-    (g > 0 ? 'Realzás ' : g < 0 ? 'Reducís ' : 'Dejás sin cambios la zona de ') +
-    zone +
-    ' a ' +
-    hz +
-    ' Hz. ' +
-    (q > 2 ? 'Q alto concentra el cambio.' : 'Q bajo abarca una zona amplia.')
-  );
-}
-
 const order = [
   'eq',
   'input',
@@ -619,6 +559,8 @@ function button(action, text, style = 'btn') {
   return `<button class="${style}" data-action="${action}">${text}</button>`;
 }
 function renderGuide() {
+  hidePreview();
+  comparison = null;
   const c = channel(),
     isEQ = panel === 'eq',
     supported = selected < 28;
@@ -626,12 +568,11 @@ function renderGuide() {
   let details = '',
     content = intro;
   if (isEQ && supported) {
-    const [name, desc, advice] = bandsInfo[point];
+    const [name] = bandsInfo[point];
     details = `<div class="bands">${bandNames.map((b, i) => `<button data-action="point" data-i="${i}" style="--color:${bandColors[i]}" class="${i === point ? 'active' : ''}" ${i === 0 && selected >= 16 ? 'disabled' : ''}><i class="dot"></i>${b}</button>`).join('')}</div>
-    <h3>${name}</h3><p class="description">${desc}</p>
+    <div class="row band-name"><h3>${name}</h3><button data-action="band-help">${icon('info')}Cómo ajustar</button></div>
     <div class="params">${(point ? ['freq', 'gain', 'q'] : ['freq']).map((k) => slider(k, false)).join('')}</div>
-    ${tip('Consejo práctico', practiceAdvice(advice))}`;
-    details += `<p class="description" id="effect" ${point && c.eq ? 'hidden' : ''}>${effectText()}</p>`;
+    ${coachMarkup()}`;
   } else {
     let extra = '';
     if (panel === 'send')
@@ -664,7 +605,7 @@ function renderGuide() {
     }
     details = `<p class="description sub">${content}</p>${extra}
    ${controls.length && !unavailable ? '<div class="params">' + controls.map((k) => slider(k)).join('') + '</div>' : ''}
-   ${tip('Para practicar', practice)}
+   ${!unavailable && (controls.length || ['encoder', 'ON', 'CUE'].includes(panel)) ? coachMarkup() : tip('Para practicar', practice)}
    ${supported ? button('eq', 'Volver al ecualizador →', 'textlink') : ''}`;
   }
   const sw = isEQ ? (point ? 'eq' : 'hpf') : switchKey;
@@ -673,6 +614,7 @@ function renderGuide() {
   $('guide').innerHTML =
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
  <button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>${details}`;
+  updateCoach();
 }
 function select(i) {
   if (i !== selected) {
@@ -684,7 +626,7 @@ function select(i) {
 }
 function openPanel(p) {
   panel = p;
-  if (p === 'eq' && !['freq', 'gain', 'q'].includes(editing)) editing = 'freq';
+  if (p === 'eq' && (!point || !isBandControl(editing))) editing = 'freq';
   if (guides[p][3]?.length) editing = guides[p][3][0];
   render();
 }
@@ -697,6 +639,7 @@ const keyActions = [
   ['Recuperar escena', 'recall'],
 ];
 function modal(title, html) {
+  hidePreview();
   $('dialog').innerHTML =
     '<div class="dialoghead"><h2>' +
     title +
@@ -717,6 +660,13 @@ function run(action, el) {
     k = el?.dataset.key;
   const c = channel();
   switch (action) {
+    case 'before':
+    case 'after':
+      return compareMove(action === 'before');
+    case 'band-help': {
+      const [name, desc, advice] = bandsInfo[point];
+      return modal(name, '<p>' + desc + '</p><p>' + guides.eq[2] + '</p>' + tip('Para practicar', advice));
+    }
     case 'rear':
       return showRear();
     case 'socket':
@@ -784,11 +734,15 @@ function run(action, el) {
         'Fuente de audio',
         '<p id="source"></p><p>Una sola pista estéreo pasa por el canal seleccionado. Los cambios de EQ, dinámica, panorama, fader y MAIN afectan la escucha. Los envíos y el ruteo son ilustrativos.</p><div class="params">' +
           slider('phones') +
-          '</div><div class="actions">' +
+          '</div>' +
+          coachMarkup() +
+          '<div class="actions">' +
           button('demo', 'Usar demo') +
           button('upload', 'Cargar audio local', 'btn primary') +
           '</div>',
       );
+      comparison = null;
+      updateCoach();
       $('source').textContent = engine.file || 'Demo instrumental · 20 s';
       return;
     case 'demo':
@@ -924,6 +878,12 @@ $('file').onchange = (e) => {
   e.target.value = '';
   toast('Audio local listo. Pulsá Reproducir.');
 };
+$('dialog').addEventListener('close', () => {
+  if ($('dialog').querySelector('#source')) {
+    editing = guides[panel][3]?.[0] || 'freq';
+    renderGuide();
+  }
+});
 document.addEventListener('input', (e) => {
   const k = e.target.dataset.param;
   if (k) {
@@ -934,7 +894,7 @@ $('guide').addEventListener('focusin', (e) => {
   const k = e.target.dataset.param;
   if (!k) return;
   editing = k;
-  if (panel === 'eq') toast(params[k][5]);
+  updateCoach();
 });
 
 let drag = null;
@@ -956,10 +916,12 @@ $('console').addEventListener('pointerdown', (e) => {
     editing = 'freq';
     renderGuide();
     showValues();
+    beginMove(point ? 'gain' : 'freq');
     drag = { type: 'graph', rect };
   } else if (el.dataset.rail) {
     select(+el.dataset.rail);
     openPanel('fader');
+    beginMove('fader');
     drag = {
       type: 'rail',
       rect,
@@ -974,6 +936,7 @@ $('console').addEventListener('pointerdown', (e) => {
     const isPhones = el.dataset.knob === 'phones';
     if (isPhones) openPanel('phones');
     else if (panel !== 'eq') openPanel('encoder');
+    beginMove(editing);
     drag = { type: 'knob', start: e.clientY, v: value(editing), k: editing };
     if (!isPhones) toast('Touch and Turn · ' + params[editing][0] + '. Arrastrá hacia arriba o abajo.');
   }
@@ -986,8 +949,11 @@ function movePointer(e) {
     setParam('fader', convert(clamp(((e.clientY - rect.top - drag.offset) / rect.height) * 100, 0, 100), 1));
   else if (type === 'graph') {
     const { left, width, mid, scale } = geometry();
-    setParam('freq', ((e.clientX - rect.left - left) / width) * 1000);
-    if (point) setParam('gain', (mid - e.clientY + rect.top) / scale);
+    const x = clamp((e.clientX - rect.left - left) / width, 0, 1);
+    band()[0] = Math.min(point ? 20000 : 600, Math.round(20 * 1000 ** x));
+    if (point) band()[1] = clamp(Math.round((2 * (mid - e.clientY + rect.top)) / scale) / 2, -18, 18);
+    captureMove(editing);
+    showValues();
   } else {
     const [, min, max] = range(k),
       delta = (start - e.clientY) / 180;
@@ -1011,9 +977,15 @@ $('console').onkeydown = (e) => {
     document.querySelector('[data-rail="' + selected + '"]').focus({ preventScroll: true });
   }
   const k = el.dataset.rail ? 'fader' : el.dataset.knob === 'phones' ? 'phones' : editing;
+  if (el.dataset.knob === 'phones' && panel !== 'phones') {
+    openPanel('phones');
+    document.querySelector('[data-knob=phones]').focus({ preventScroll: true });
+  }
+  if (!e.repeat) beginMove(k);
   setParam(k, value(k) + range(k)[3] * (['ArrowUp', 'ArrowRight'].includes(e.key) ? 1 : -1));
 };
 function route() {
+  hidePreview();
   clearTimeout(timer);
   $('toast').textContent = '';
   const target = ['eq', 'manual'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'simulador';
