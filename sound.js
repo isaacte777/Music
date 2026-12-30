@@ -1,144 +1,243 @@
-﻿// One stereo source follows the selected strip. No microphone or network access.
+﻿// One clock for all the tracks. Switching Solo never seeks or recreates a source.
 const engine = (() => {
-  const media = new Audio();
-  media.loop = true;
-  media.src = demoURL;
-  let ctx, trim, gate, comp, pan, out, meter, detector, inputSamples, bins;
-  let currentFile = '',
-    fileURL,
-    holdUntil = 0;
-  const filters = [],
-    master = [];
-  function setup() {
-    ctx = new AudioContext();
-    let tail = ctx.createMediaElementSource(media);
+  let ctx,
+    strips,
+    mix,
+    monitor,
+    meter,
+    bins,
+    decoded,
+    sources = [];
+  let position = 0,
+    startedAt = 0,
+    playing = false,
+    loading = false,
+    animation;
+  const local = new Map();
+  const amp = (db) => (db <= -80 ? 0 : 10 ** (db / 20));
+
+  function processor() {
+    const trim = ctx.createGain();
+    let tail = trim;
     function add(node) {
       tail.connect(node);
       tail = node;
       return node;
     }
-    function equalizer(nodes) {
-      for (let i = 0; i < 5; i++) {
-        const filter = add(ctx.createBiquadFilter());
-        filter.type = i ? 'peaking' : 'highpass';
-        nodes.push(filter);
-      }
-    }
-    trim = add(ctx.createGain());
-    equalizer(filters);
-    detector = add(ctx.createAnalyser());
+    const filters = Array.from({ length: 5 }, (_, i) => {
+      const node = add(ctx.createBiquadFilter());
+      node.type = i ? 'peaking' : 'highpass';
+      node.Q.value = i ? 1 : -3.01;
+      return node;
+    });
+    const detector = add(ctx.createAnalyser());
     detector.fftSize = 1024;
-    inputSamples = new Float32Array(detector.fftSize);
-    gate = add(ctx.createGain());
-    comp = add(ctx.createDynamicsCompressor());
-    pan = add(ctx.createStereoPanner());
-    equalizer(master);
-    out = add(ctx.createGain());
-    const limiter = add(ctx.createDynamicsCompressor());
+    const gate = add(ctx.createGain());
+    const comp = add(ctx.createDynamicsCompressor());
+    const pan = add(ctx.createStereoPanner());
+    const level = add(ctx.createGain());
+    // CUE listens post-processing, before ON and the channel fader.
+    const cueTap = ctx.createGain();
+    cueTap.gain.value = 0;
+    pan.connect(cueTap).connect(monitor);
+    return {
+      trim,
+      filters,
+      detector,
+      gate,
+      comp,
+      pan,
+      level,
+      cueTap,
+      samples: new Float32Array(detector.fftSize),
+      holdUntil: 0,
+      peak: 0,
+    };
+  }
+
+  function setup() {
+    ctx = new AudioContext({ sampleRate: 48000 });
+    monitor = ctx.createGain();
+    mix = processor();
+    mix.level.connect(monitor);
+    strips = demoTracks.map(() => {
+      const strip = processor();
+      strip.level.connect(mix.trim);
+      return strip;
+    });
+    const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -4;
     limiter.knee.value = 1;
     limiter.ratio.value = 20;
     limiter.attack.value = 0.003;
     limiter.release.value = 0.15;
-    meter = add(ctx.createAnalyser());
+    meter = ctx.createAnalyser();
     meter.fftSize = 4096;
-    bins = new Uint8Array(meter.frequencyBinCount);
     meter.minDecibels = -96;
     meter.maxDecibels = -18;
-    tail.connect(ctx.destination);
+    bins = new Uint8Array(meter.frequencyBinCount);
+    monitor.connect(limiter).connect(meter).connect(ctx.destination);
   }
+
+  // Don't enqueue events for unchanged parameters while dragging a point.
+  const targets = new WeakMap();
   function smooth(param, value, time = 0.012) {
-    param.setTargetAtTime(value, ctx.currentTime, time);
+    if (targets.get(param) === value) return;
+    targets.set(param, value);
+    if (!playing) param.value = value;
+    else param.setTargetAtTime(value, ctx.currentTime, time);
   }
-  function applyEQ(nodes, c, active) {
-    nodes.forEach((n, i) => {
-      const [freq, g, q] = c.bands[i];
-      smooth(n.frequency, i || (active && c.hpf) ? freq : 1);
-      smooth(n.Q, i ? q : -3.01);
-      smooth(n.gain, i && active && c.eq ? g : 0);
+  function apply(strip, c, enabled, listen) {
+    smooth(strip.trim.gain, amp(c.trim));
+    strip.filters.forEach((filter, i) => {
+      const [hz, g, q] = c.bands[i];
+      smooth(filter.frequency, i || c.hpf ? hz : 0);
+      if (i) {
+        smooth(filter.Q, q);
+        smooth(filter.gain, c.eq ? g : 0);
+      }
     });
+    smooth(strip.comp.threshold, c.thr);
+    smooth(strip.comp.ratio, c.comp ? c.ratio : 1);
+    smooth(strip.comp.attack, c.attack / 1000);
+    smooth(strip.comp.release, c.release / 1000);
+    smooth(strip.pan.pan, c.pan / 100);
+    if (!c.gate) smooth(strip.gate.gain, 1);
+    smooth(strip.level.gain, enabled && c.on ? amp(c.fader) : 0);
+    smooth(strip.cueTap.gain, listen ? 1 : 0);
   }
   function sync() {
     if (!ctx) return;
-    const c = channel(),
-      main = channels[16],
-      solo = cue === selected;
-    const amp = (db) => (db <= -80 ? 0 : 10 ** (db / 20));
-    smooth(trim.gain, amp(c.trim));
-    applyEQ(filters, c, true);
-    applyEQ(master, main, selected !== 16 && !solo);
-    smooth(pan.pan, c.pan / 100);
-    smooth(comp.threshold, c.thr);
-    smooth(comp.ratio, c.comp ? c.ratio : 1);
-    smooth(comp.attack, c.attack / 1000);
-    smooth(comp.release, c.release / 1000);
-    if (!c.gate) smooth(gate.gain, 1);
-    let gain = solo ? 1 : c.on ? amp(c.fader) : 0;
-    if (!solo && selected !== 16) gain *= main.on ? amp(main.fader) : 0;
-    smooth(out.gain, (0.55 * gain * phones) / 100);
+    strips.forEach((s, id) => apply(s, channels[id], !isolated || selected === id, cue === id));
+    apply(mix, channels[16], cue === null, cue === 16);
+    smooth(monitor.gain, (0.65 * phones) / 100);
+  }
+  function measure(strip, c) {
+    strip.detector.getFloatTimeDomainData(strip.samples);
+    let sum = 0;
+    for (const v of strip.samples) sum += v * v;
+    const db = 10 * Math.log10(sum / strip.samples.length + 1e-12);
+    strip.peak = Math.max(strip.peak * 0.87, Math.max(0, 1 + db / 65));
+    if (!c.gate) return;
+    if (db > c.gthr) strip.holdUntil = ctx.currentTime + c.hold / 1000;
+    const open = ctx.currentTime < strip.holdUntil;
+    smooth(strip.gate.gain, open ? 1 : 0.01, (open ? c.gattack : c.grelease) / 3000);
   }
   function frame() {
-    if (media.paused || !ctx) return;
-    const c = channel();
-    if (c.gate) {
-      detector.getFloatTimeDomainData(inputSamples);
-      const db = 10 * Math.log10(inputSamples.reduce((a, v) => a + v * v, 0) / inputSamples.length + 1e-12);
-      if (db > c.gthr) holdUntil = ctx.currentTime + c.hold / 1000;
-      const open = ctx.currentTime < holdUntil;
-      smooth(gate.gain, open ? 1 : 0.01, (open ? c.gattack : c.grelease) / 3000);
-    }
+    if (!playing) return;
+    strips.forEach((s, id) => measure(s, channels[id]));
+    measure(mix, channels[16]);
     meter.getByteFrequencyData(bins);
     const level = Math.max(...bins) / 255;
     drawGraph((f) => bins[Math.round((f * meter.fftSize) / ctx.sampleRate)] / 255);
-    document
-      .querySelectorAll('.meter i')
-      .forEach(
-        (bar, i) => (bar.style.clipPath = 'inset(' + 100 * (1 - level * (0.94 - i * 0.04)) + '% 0 0)'),
-      );
-    requestAnimationFrame(frame);
+    document.querySelectorAll('.meter i').forEach((bar, i) => {
+      bar.style.clipPath = 'inset(' + 100 * (1 - level * (0.94 - i * 0.04)) + '% 0 0)';
+    });
+    document.querySelectorAll('[data-level]').forEach((label) => {
+      const id = Number(label.dataset.level);
+      const peak = id === 16 ? level : strips[id]?.peak || 0;
+      label.parentElement.style.setProperty('--level', Math.min(50, peak * 52) + '%');
+    });
+    animation = requestAnimationFrame(frame);
   }
-  media.onplay = () => {
-    playerLabel();
-    requestAnimationFrame(frame);
-  };
-  media.onpause = () => {
-    playerLabel();
-    drawGraph();
-    document.querySelectorAll('.meter i').forEach((el) => (el.style.clipPath = ''));
-  };
-  async function toggle() {
-    if (!media.paused) {
-      media.pause();
-      return;
+  function halt(reset = false) {
+    if (playing) position += Math.max(0, ctx.currentTime - startedAt);
+    if (reset) position = 0;
+    playing = false;
+    cancelAnimationFrame(animation);
+    for (const node of sources) {
+      node.stop();
+      node.disconnect();
     }
+    sources = [];
+    document.querySelectorAll('.meter i').forEach((bar) => (bar.style.clipPath = 'inset(100% 0 0)'));
+    document
+      .querySelectorAll('[data-level]')
+      .forEach((el) => el.parentElement.style.setProperty('--level', '0%'));
+    drawGraph();
+    playerLabel();
+  }
+  function decodeDemo() {
+    if (!decoded)
+      decoded = Promise.all(
+        demoTracks.map((text) => {
+          const data = atob(text);
+          const bytes = new Uint8Array(data.length);
+          for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+          return ctx.decodeAudioData(bytes.buffer);
+        }),
+      );
+    return decoded;
+  }
+  async function play() {
+    if (playing || loading) return;
+    loading = true;
+    playerLabel();
     try {
       if (!ctx) setup();
-      await ctx.resume();
+      const [, buffers] = await Promise.all([ctx.resume(), decodeDemo()]);
+      if ($('simulador').hidden) return;
       sync();
-      await media.play();
-      toast('Una pista estéreo pasa por el canal seleccionado · ' + channel().name);
+      startedAt = ctx.currentTime + 0.04;
+      for (const [id, strip] of strips.entries()) {
+        const file = local.get(id);
+        const node = ctx.createBufferSource();
+        node.buffer = file?.buffer || buffers[id];
+        node.loop = true;
+        node.loopEnd = file ? node.buffer.duration : Math.min(10, node.buffer.duration);
+        node.connect(strip.trim);
+        node.start(startedAt, position % node.loopEnd);
+        sources.push(node);
+      }
+      playing = true;
+      frame();
     } catch {
-      media.pause();
-      toast('No se pudo leer el audio. Probá con un archivo MP3 o WAV.');
+      decoded = null;
+      halt(true);
+      toast('No se pudo iniciar el audio. Volvé a pulsar Reproducir.');
+    } finally {
+      loading = false;
+      playerLabel();
     }
   }
-  function load(file) {
-    media.pause();
-    if (fileURL) URL.revokeObjectURL(fileURL);
-    fileURL = file ? URL.createObjectURL(file) : null;
-    currentFile = file?.name || '';
-    media.src = fileURL || demoURL;
+  async function load(file, id) {
+    if (loading || !Number.isInteger(id) || id < 0 || id >= 16) return false;
+    if (!file) {
+      halt(true);
+      local.delete(id);
+      playerLabel();
+      return true;
+    }
+    loading = true;
     playerLabel();
+    try {
+      if (!ctx) setup();
+      const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+      halt(true);
+      local.set(id, { buffer, name: file.name });
+      return true;
+    } catch {
+      toast('No pude abrir esa pista. Probá con un archivo MP3 o WAV.');
+      return false;
+    } finally {
+      loading = false;
+      playerLabel();
+    }
   }
   return {
-    toggle,
+    play,
     sync,
     load,
+    toggle: () => (playing ? halt() : play()),
+    filename: (id) => local.get(id)?.name,
     get playing() {
-      return !media.paused;
+      return playing;
+    },
+    get loading() {
+      return loading;
     },
     get file() {
-      return currentFile;
+      return local.get(selected)?.name || '';
     },
   };
 })();

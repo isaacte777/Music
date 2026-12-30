@@ -100,7 +100,25 @@ const channel = () => channels[selected],
   label = (i) => (i < 16 ? 'CH ' + (i + 1) : i === 16 ? 'ST L/R' : names[i]);
 const color = (i) => colors[i === 16 ? 8 : i % 8];
 const band = () => channel().bands[point];
-let channels, selected, bank, point, panel, phones, cue, sendIndex, editing, scene, sceneName;
+let channels, selected, bank, point, panel, phones, cue, sendIndex, editing, scene, sceneName, isolated;
+const trackNames = [
+  'Voz 1',
+  'Voz 2',
+  'Guitarra acústica',
+  'Bajo',
+  'Teclado',
+  'Bombo',
+  'Caja',
+  'Platos (OH)',
+  'Voz 3',
+  'Coros',
+  'Guitarra eléctrica',
+  'Piano',
+  'Tom 1',
+  'Tom 2',
+  'Hi-hat',
+  'Ambiente',
+];
 function toBands(a) {
   return a.slice(0, 5).map((f, i) => [f, i ? a[i + 4] : 0, 1]);
 }
@@ -125,7 +143,7 @@ function init() {
     grelease: 180,
     sends: [-12, -24, -30, -18, -10, -20, -16, -24],
     pre: Array(6).fill(true),
-    fader: i === 16 ? 0 : [0, -4, -8, -2, -10, -5, -13, -7][i % 8],
+    fader: [0, -6, -5, -2, -8, -4, -6, -9, -10, -10, -7, -10, -10, -9, -6, -22][i] ?? 0,
     bands: toBands(
       i < 16 ? [80, 145, 320, 3100, 10000, 2, -3, 3, 1.5] : [80, 120, 350, 2500, 9000, 0, 0, 0, 0],
     ),
@@ -138,6 +156,7 @@ function init() {
   panel = 'eq';
   phones = 68;
   cue = null;
+  isolated = false;
   editing = 'freq';
   sceneName = 'Rock Band';
 }
@@ -148,9 +167,70 @@ function toast(message) {
   timer = setTimeout(() => ($('toast').textContent = ''), 3400);
 }
 function playerLabel() {
-  $('play').innerHTML = engine.playing
-    ? icon('pause') + 'Pausar'
-    : icon('play') + (engine.file ? 'Reproducir' : 'Escuchar demo');
+  const listening = cue !== null || isolated;
+  const target = listening ? channel().name : 'mezcla';
+  $('play').disabled = engine.loading;
+  $('play').innerHTML = engine.loading
+    ? 'Cargando…'
+    : engine.playing
+      ? icon('pause') + 'Pausar' + (listening ? ' · ' + target : '')
+      : icon('play') + 'Oír ' + target;
+  const solo = $('solo');
+  if (solo) {
+    solo.setAttribute('aria-pressed', String(listening));
+    solo.innerHTML = icon(listening ? 'mix' : 'phones') + (listening ? 'Volver a mezcla' : 'Escuchar solo');
+  }
+  $('console')
+    .querySelectorAll('.lcdlabels [data-i]')
+    .forEach((el) => {
+      el.classList.toggle(
+        'dimmed',
+        listening && Number(el.dataset.i) !== selected && Number(el.dataset.i) !== 16,
+      );
+    });
+}
+
+function tracksDialog() {
+  modal(
+    'Pistas de la demo',
+    '<p>Elegí un sonido para escucharlo solo y abrir su ecualizador. Las voces son vocalizaciones sin letra.</p>' +
+      '<div class="track-list">' +
+      trackNames
+        .map(
+          (name, id) =>
+            `<button data-action="audition" data-i="${id}" class="${selected === id ? 'picked' : ''}">
+       <i class="dot" style="--color:${color(id)}"></i><small>${String(id + 1).padStart(2, '0')}</small>
+       <span>${name}${engine.filename(id) ? ' · Local' : ''}</span>${icon('play')}</button>`,
+        )
+        .join('') +
+      '</div>' +
+      button('mix', 'Escuchar la mezcla completa', 'btn primary'),
+  );
+}
+function setCue(id) {
+  if (id > 16) return toast('La escucha está disponible en CH 1–16 y MAIN.');
+  select(id);
+  isolated = false;
+  cue = cue === id ? null : id;
+  openPanel('CUE');
+  if (cue !== null) engine.play();
+}
+
+function audition(id) {
+  $('dialog').close();
+  cue = null;
+  isolated = true;
+  jumpTo(id);
+  engine.play();
+}
+
+function listenToMix() {
+  $('dialog').close();
+  isolated = false;
+  cue = null;
+  if (selected > 16) jumpTo(16);
+  else render();
+  engine.play();
 }
 const marks = [
   [10, 0],
@@ -614,7 +694,10 @@ function renderGuide() {
     sw && !((isEQ && !supported) || (panel === 'gate' && selected >= 16) || (panel === 'comp' && !supported));
   $('guide').innerHTML =
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
- <button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>${details}`;
+ <div class="track-line"><button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>
+ ${selected < 16 ? '<button id="solo" data-action="solo"></button>' : ''}</div>
+ ${selected > 16 ? '<p class="simulation-note">Bus de práctica visual. El audio se mezcla en CH 1–16 y MAIN.</p>' : ''}${details}`;
+  playerLabel();
   glossary.mark($('guide'));
   updateCoach();
 }
@@ -624,6 +707,7 @@ function select(i) {
     editing = 'freq';
   }
   selected = i;
+  if (i >= 16) isolated = false;
   if (i >= 16 && !point) point = 2;
 }
 function openPanel(p) {
@@ -732,24 +816,41 @@ function run(action, el) {
     }
     case 'play':
       return engine.toggle();
+    case 'tracks':
+      return tracksDialog();
+    case 'audition':
+      return audition(i);
+    case 'mix':
+      return listenToMix();
+    case 'solo':
+      if (cue !== null) return listenToMix();
+      isolated = !isolated;
+      engine.sync();
+      playerLabel();
+      if (!engine.playing) engine.play();
+      return;
     case 'audio':
       modal(
         'Fuente de audio',
-        '<p id="source"></p><p>Una sola pista estéreo pasa por el canal seleccionado. Los cambios de EQ, dinámica, panorama, fader y MAIN afectan la escucha. Los envíos y el ruteo son ilustrativos.</p><div class="params">' +
+        '<p id="source"></p><p>Las 16 pistas se repiten juntas cada 10 segundos. Podés reemplazar una pista con un archivo de tu dispositivo. Cada archivo local se repite según su duración y se conserva solo en esta pestaña.</p><div class="params">' +
           slider('phones') +
           '</div>' +
           coachMarkup() +
           '<div class="actions">' +
-          button('demo', 'Usar demo') +
-          button('upload', 'Cargar audio local', 'btn primary') +
+          (engine.file ? button('demo', 'Restaurar esta pista') : '') +
+          (selected < 16
+            ? button('upload', 'Cargar audio en CH ' + (selected + 1), 'btn primary')
+            : button('tracks', 'Elegir pista', 'btn primary')) +
           '</div>',
       );
       comparison = null;
       updateCoach();
-      $('source').textContent = engine.file || 'Demo instrumental · 20 s';
+      $('source').textContent =
+        (selected < 16 ? label(selected) + ' · ' + trackNames[selected] + ' · ' : '') +
+        (engine.file || 'Demo multipista');
       return;
     case 'demo':
-      engine.load();
+      engine.load(null, selected);
       $('dialog').close();
       return;
     case 'upload':
@@ -810,9 +911,7 @@ function run(action, el) {
       select(i);
       return openPanel(action);
     case 'CUE':
-      select(i);
-      cue = cue === i ? null : i;
-      return openPanel(action);
+      return setCue(i);
     case 'ON':
       select(i);
       channel().on = !channel().on;
@@ -825,7 +924,7 @@ function run(action, el) {
       select(banks[i][0]);
       return openPanel('bank');
     case 'toggle':
-      if (k === 'cue') cue = cue === selected ? null : selected;
+      if (k === 'cue') return setCue(selected);
       else if (k === 'pre') c.pre[sendIndex] = !c.pre[sendIndex];
       else c[k] = !c[k];
       render();
@@ -850,6 +949,7 @@ function run(action, el) {
       if (!scene) return toast('Guardá una escena primero.');
       ({ channels, selected, bank } = JSON.parse(scene));
       cue = null;
+      isolated = false;
       point = 2;
       sceneName = 'Mi escena';
       openPanel('scene');
@@ -873,13 +973,18 @@ document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action]');
   if (el) run(el.dataset.action, el);
 });
-$('file').onchange = (e) => {
+$('file').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  engine.load(file);
+  const id = selected;
   $('dialog').close();
   e.target.value = '';
-  toast('Audio local listo. Pulsá Reproducir.');
+  if (await engine.load(file, id)) {
+    isolated = true;
+    cue = null;
+    jumpTo(id);
+    toast('Pista local lista en ' + label(id) + '. Pulsá reproducir para escucharla.');
+  }
 };
 $('dialog').addEventListener('close', () => {
   if ($('dialog').querySelector('#source')) {

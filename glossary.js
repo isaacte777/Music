@@ -542,7 +542,7 @@ const glossary = (() => {
     [
       'Pista|pistas',
       'Es una grabación que podés reproducir o ajustar por separado.',
-      'En la demo, todos los instrumentos están grabados juntos en una sola pista.',
+      'En la demo, el bajo está en la pista 4. Al cambiar su ecualización, las otras 15 pistas mantienen sus ajustes.',
     ],
     [
       'Medidor|medidores|Meter',

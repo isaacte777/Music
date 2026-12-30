@@ -1322,3 +1322,152 @@ button.term:focus-visible {
     padding-left: 9px;
   }
 }
+
+/* Playback controls */
+#simulador .intro p {
+  max-width: 640px;
+}
+#simulador .intro .actions {
+  flex-shrink: 0;
+}
+.track-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+}
+.track-line .channel {
+  margin: 0;
+  min-height: 32px;
+}
+#solo {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--blue);
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, var(--soft));
+  border-radius: 8px;
+  gap: 6px;
+  padding: 7px 10px;
+}
+#solo svg,
+.track-list svg {
+  height: 15px;
+  width: 15px;
+}
+#solo[aria-pressed='true'],
+#solo:hover {
+  color: white;
+  background: #255fee;
+}
+#solo[aria-pressed='true']:hover {
+  background: #144ed4;
+}
+.lcdlabels .dimmed {
+  opacity: 0.53;
+}
+#play {
+  white-space: nowrap;
+}
+.tracks-btn {
+  color: var(--blue);
+}
+.simulation-note {
+  font-size: 12px;
+  margin: 12px 0;
+}
+dialog:has(.track-list) {
+  width: min(630px, 95vw);
+}
+.track-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 20px 0;
+}
+.track-list button {
+  font-size: 14px;
+  text-align: left;
+  min-height: 45px;
+  justify-content: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  gap: 9px;
+}
+.track-list small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.track-list button:hover,
+.track-list .picked {
+  background: var(--soft);
+  border-color: var(--blue);
+}
+.track-list button svg {
+  margin-left: auto;
+  color: var(--blue);
+  width: 13px;
+}
+.track-list + .btn {
+  width: 100%;
+}
+#source {
+  overflow-wrap: anywhere;
+  font-weight: 630;
+}
+@media (max-width: 1130px) {
+  #simulador .intro [data-action='reset'] span:last-child {
+    display: none;
+  }
+  #simulador .intro [data-action='reset'] {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 580px) {
+  .track-list {
+    gap: 6px;
+    margin: 12px 0;
+  }
+  .track-list button {
+    font-size: 12px;
+    padding: 6px 7px;
+    gap: 5px;
+    line-height: 1.25;
+  }
+  .track-list .dot {
+    width: 6px;
+    height: 6px;
+  }
+  .track-list button svg {
+    width: 10px;
+  }
+  dialog:has(.track-list) {
+    padding: 15px;
+  }
+  .track-line .channel {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #solo {
+    padding: 7px;
+    gap: 4px;
+  }
+  #simulador .intro .actions {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 400px) {
+  .track-list button svg {
+    display: none;
+  }
+  #simulador .actions button {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #simulador .actions button svg {
+    width: 15px;
+  }
+}

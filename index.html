@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Yamaha DM3 · Audio Lab</title>
-    <link rel="stylesheet" href="styles.css?v=gloss1" />
+    <link rel="stylesheet" href="styles.css?v=tracks1" />
     <link rel="stylesheet" href="console.css" />
   </head>
   <body>
@@ -33,14 +33,19 @@
           <div>
             <h1>Yamaha DM3</h1>
             <p>
-              Mové un control para saber qué escuchar. Tocá las
+              En <strong>Pistas</strong> podés aislar cada sonido. Tocá las
               <button class="term" data-library>palabras resaltadas</button> para entenderlas.
             </p>
           </div>
           <div class="actions">
-            <button class="btn" data-action="reset"><span data-icon="reset"></span>Restablecer</button>
+            <button class="btn" data-action="reset" aria-label="Restablecer" title="Restablecer">
+              <span data-icon="reset"></span><span>Restablecer</span>
+            </button>
+            <button class="btn tracks-btn" data-action="tracks">
+              <span data-icon="phones"></span>Pistas
+            </button>
             <div class="player">
-              <button data-action="play" id="play"><span data-icon="play"></span>Escuchar demo</button>
+              <button data-action="play" id="play"><span data-icon="play"></span>Oír mezcla</button>
               <button data-action="audio" aria-label="Opciones de audio" title="Opciones de audio">
                 <span data-icon="down"></span>
               </button>
@@ -110,11 +115,11 @@
       <p></p>
     </div>
     <script src="presets.js"></script>
-    <script src="glossary.js?v=gloss1"></script>
-    <script src="lessons.js?v=gloss1"></script>
-    <script src="assets/demo.js"></script>
-    <script src="sound.js"></script>
-    <script src="coaching.js?v=gloss1"></script>
-    <script src="app.js?v=gloss1"></script>
+    <script src="glossary.js?v=tracks1"></script>
+    <script src="lessons.js?v=tracks1"></script>
+    <script src="assets/demo.js?v=tracks1"></script>
+    <script src="sound.js?v=tracks1"></script>
+    <script src="coaching.js?v=tracks1"></script>
+    <script src="app.js?v=tracks1"></script>
   </body>
 </html>
