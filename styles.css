@@ -1192,3 +1192,133 @@ dialog:has(.rear) {
     padding-top: 9px;
   }
 }
+
+/* Tap the highlighted word without navigating away from the lesson. */
+:root {
+  --marker: #ffedab;
+  --marker-hover: #ffdf69;
+  --marker-line: #b48717;
+}
+:root.dark {
+  --marker: #614e1d;
+  --marker-hover: #786024;
+  --marker-line: #f8ce55;
+}
+button.term {
+  display: inline;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  background: linear-gradient(transparent 40%, var(--marker) 40% 94%, transparent 94%);
+  border-radius: 3px;
+  text-decoration: underline dotted var(--marker-line) 1px;
+  text-underline-offset: 3px;
+  cursor: help;
+  text-align: inherit;
+}
+button.term:hover,
+button.term:focus-visible {
+  background: var(--marker-hover);
+  text-decoration: none;
+  color: var(--ink);
+}
+.setting .term {
+  color: var(--ink);
+}
+#definition {
+  position: fixed;
+  margin: 0;
+  width: min(352px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 18px 20px;
+  border-radius: 15px;
+  box-shadow: 0 7px 36px #0f204533;
+}
+#definition::backdrop {
+  background: #0e1c3514;
+  backdrop-filter: none;
+}
+#definition .dialoghead {
+  margin-bottom: 9px;
+}
+#definition h2 {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+#definition .close,
+.dialoghead .close {
+  flex-shrink: 0;
+}
+#definition .sample:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  margin-top: 12px;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 9px;
+}
+.sample svg {
+  color: var(--blue);
+}
+#library {
+  width: min(510px, 94vw);
+}
+#library .search {
+  max-width: 100%;
+  margin: 0 0 8px;
+}
+#library .count {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.definitions {
+  height: min(50dvh, 430px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.definitions button {
+  justify-content: space-between;
+  text-align: left;
+  width: 100%;
+  padding: 11px 8px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.definitions button:after {
+  content: '›';
+  font-size: 20px;
+  line-height: 1;
+  color: var(--blue);
+}
+.definitions button:hover {
+  background: var(--soft);
+}
+.definitions button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 1060px) {
+  .tools {
+    gap: 12px;
+  }
+  .tools button + button {
+    padding-left: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .tools [data-library] span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #library {
+    padding: 17px;
+  }
+  .tools {
+    gap: 9px;
+  }
+  .tools button + button {
+    padding-left: 9px;
+  }
+}

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Yamaha DM3 · Audio Lab</title>
-    <link rel="stylesheet" href="styles.css?v=coach1" />
+    <link rel="stylesheet" href="styles.css?v=gloss1" />
     <link rel="stylesheet" href="console.css" />
   </head>
   <body>
@@ -17,6 +17,9 @@
           <a href="#manual"><span data-icon="book"></span>Manual</a>
         </nav>
         <div class="tools">
+          <button data-library aria-label="Abrir glosario" title="Glosario">
+            <span data-icon="dictionary"></span><span>Glosario</span>
+          </button>
           <button data-action="help"><span data-icon="help"></span>Ayuda</button>
           <button data-action="theme" aria-label="Cambiar tema" title="Cambiar tema">
             <span data-icon="moon"></span>
@@ -29,7 +32,10 @@
         <div class="intro">
           <div>
             <h1>Yamaha DM3</h1>
-            <p>Mové un control para saber qué escuchar y comparar el antes y el después.</p>
+            <p>
+              Mové un control para saber qué escuchar. Tocá las
+              <button class="term" data-library>palabras resaltadas</button> para entenderlas.
+            </p>
           </div>
           <div class="actions">
             <button class="btn" data-action="reset"><span data-icon="reset"></span>Restablecer</button>
@@ -74,14 +80,41 @@
       <section id="manual" hidden></section>
     </main>
     <dialog id="dialog"></dialog>
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <div class="dialoghead">
+        <h2 id="libraryTitle">Glosario de sonido</h2>
+        <button class="close" aria-label="Cerrar glosario"><span data-icon="close"></span></button>
+      </div>
+      <input
+        type="search"
+        class="search"
+        placeholder="Buscá una palabra o sigla…"
+        aria-label="Buscar en el glosario"
+        autofocus
+      />
+      <p class="count" aria-live="polite"></p>
+      <div class="definitions"></div>
+    </dialog>
+    <dialog id="definition" aria-labelledby="termName" aria-describedby="meaning">
+      <div class="dialoghead">
+        <h2 id="termName"></h2>
+        <button class="close" aria-label="Cerrar explicación"><span data-icon="close"></span></button>
+      </div>
+      <p id="meaning"></p>
+      <div class="sample"><span data-icon="bulb"></span><span class="example"></span></div>
+    </dialog>
     <input hidden type="file" accept="audio/*" id="file" />
     <div role="status" id="toast"></div>
-    <div id="coachPreview" aria-hidden="true" hidden><b></b><p></p></div>
+    <div id="coachPreview" aria-hidden="true" hidden>
+      <b></b>
+      <p></p>
+    </div>
     <script src="presets.js"></script>
-    <script src="lessons.js?v=coach1"></script>
+    <script src="glossary.js?v=gloss1"></script>
+    <script src="lessons.js?v=gloss1"></script>
     <script src="assets/demo.js"></script>
     <script src="sound.js"></script>
-    <script src="coaching.js?v=coach1"></script>
-    <script src="app.js?v=coach1"></script>
+    <script src="coaching.js?v=gloss1"></script>
+    <script src="app.js?v=gloss1"></script>
   </body>
 </html>

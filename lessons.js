@@ -487,6 +487,8 @@ function suggest() {
       .map((hz, j) => shortFreq(hz) + ' Hz (' + signed(preset[j + 5]) + ' dB)')
       .join(', ') +
     '.';
+  glossary.mark($('suggest'));
+  glossary.mark($('presetData'));
 }
 function applyExercise(mode) {
   const name = $('instrument').value;
@@ -534,6 +536,7 @@ function buildLessons() {
  <details><summary>Práctica de bajo y voz</summary><p>En bajo, compará +3 dB a 80 Hz, −3 dB a 250 Hz y +3 dB a 1,5 kHz. Identificá peso, limpieza y definición. Para voz, probá −3 dB a 300 Hz y +3 dB a 3 kHz. Volvé a cero entre pruebas.</p></details>
  <p class="foot">Las frecuencias se superponen y dependen de la fuente, el micrófono y la sala. Los colores son una ayuda visual del simulador.</p>
  </article></div>`;
+  glossary.mark($('eq'));
   $('instrument').onchange = populateInstruments;
   $('focus').onchange = $('problem').onchange = suggest;
   populateInstruments();
@@ -583,6 +586,7 @@ function filterManual() {
           .join('')}</article>`;
       })
       .join('') || '<p>No encontramos ese término. Probá con el nombre del control, como EQ o MIX.</p>';
+  glossary.mark($('topics'));
 }
 
 const rearPorts = {
@@ -679,4 +683,5 @@ function describePort(el) {
         n +
         ' en la consola →</button>'
       : '');
+  glossary.mark($('portinfo'));
 }

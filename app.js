@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
+  dictionary: 'M5 21V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 13l3-7 3 7m-5-2h4',
   logo: 'M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 9v6',
   mix: 'M4 3v5m0 4v9M12 3v10m0 4v4M20 3v3m0 4v11M1.6 8h4.8v4H1.6zM9.6 13h4.8v4H9.6zM17.6 6h4.8v4h-4.8z',
   wave: 'M2 12h3l3-9 4 18 4-14 3 5h3',
@@ -445,7 +446,7 @@ function slider(k, explain = true) {
   const readout = explain
     ? `<output>${formatted(k)}</output>`
     : `<button class="value" title="Editar valor exacto" aria-label="Editar ${name}" data-action="precise" data-key="${k}">${formatted(k)}</button>`;
-  return `<div class="param"><span class="row">${name}${readout}</span>
+  return `<div class="param"><span class="row"><span>${name}</span>${readout}</span>
  <input class="slider" aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-param="${k}" aria-valuetext="${formatted(k)}" style="--pct:${(100 * (v - min)) / (max - min)}%">${explain ? '<small>' + hint + '</small>' : ''}</div>`;
 }
 function precise(k) {
@@ -614,6 +615,7 @@ function renderGuide() {
   $('guide').innerHTML =
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
  <button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>${details}`;
+  glossary.mark($('guide'));
   updateCoach();
 }
 function select(i) {
@@ -648,6 +650,7 @@ function modal(title, html) {
     '</div>' +
     html;
   $('dialog').querySelector('.close').setAttribute('aria-label', 'Cerrar');
+  glossary.mark($('dialog'));
   $('dialog').showModal();
 }
 function jumpTo(i, p = 'eq') {

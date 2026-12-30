@@ -826,12 +826,12 @@ function updateCoach(showPreview = false) {
     : k === 'on' || k === 'cue'
       ? channel().name
       : formatted(k);
-  box.querySelector('.setting').textContent = readout;
-  box.querySelector('.outcome').textContent = effect;
-  box.querySelector('.suggestion').textContent = suggestion;
+  glossary.setText(box.querySelector('.setting'), readout);
+  glossary.setText(box.querySelector('.outcome'), effect);
+  glossary.setText(box.querySelector('.suggestion'), suggestion);
   const note = box.querySelector('.notice');
   note.hidden = !status;
-  note.textContent = status || '';
+  glossary.setText(note, status || '');
   const diff = change ? changeLabel(change) : '';
   const comparisonBox = box.querySelector('.comparison');
   comparisonBox.hidden = !diff;
