@@ -169,8 +169,36 @@ const glossary = (() => {
       'Es una forma de tocar el bajo golpeando o tirando de las cuerdas para producir un chasquido rítmico.',
     ],
     [
-      'Trastes',
+      'Traste|trastes',
       'Son las barritas metálicas del mástil de una guitarra o un bajo. El golpe de la cuerda contra ellas puede hacer un ruido metálico.',
+    ],
+    [
+      'Al aire',
+      'La cuerda suena sin que la aprietes contra un traste. En el dibujo se toca en la columna 0.',
+    ],
+    [
+      'Semitono',
+      'Es el paso de una nota al traste siguiente. Por ejemplo, de Mi a Fa hay un semitono. Do con el símbolo ♯ se lee «Do sostenido» y está un paso por encima de Do.',
+    ],
+    [
+      'Púa',
+      'Pieza pequeña que se sostiene entre los dedos para tocar la cuerda. Suele marcar más el comienzo de la nota.',
+    ],
+    [
+      'Staccato',
+      'Forma de tocar notas breves y separadas. La cuerda deja de vibrar antes del próximo toque.',
+    ],
+    [
+      'Nota fantasma',
+      'Un toque con la cuerda apagada. Suele escucharse como un golpe corto que acentúa el ritmo.',
+    ],
+    [
+      'Cuerpo sólido',
+      'En un bajo de cuerpo sólido, la parte ancha del instrumento está hecha principalmente de material macizo.',
+    ],
+    [
+      'Cuerpo hueco',
+      'En un bajo de cuerpo hueco, la parte ancha del instrumento tiene una caja con aire en su interior que también vibra.',
     ],
     [
       'Maza',

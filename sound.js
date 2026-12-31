@@ -1,4 +1,26 @@
-﻿// One clock for all the tracks. Switching Solo never seeks or recreates a source.
+// Load only the variants of the chosen note or hit, even with a local copy opened via file://.
+const pendingSamples = new Map();
+function sampleData(folder, collection, index, variant) {
+  const src = 'assets/' + folder + '/' + index + '.js?v=bass1';
+  if (!pendingSamples.has(src)) {
+    pendingSamples.set(
+      src,
+      new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => (collection[index] ? resolve(collection[index]) : script.onerror());
+        script.onerror = () => {
+          pendingSamples.delete(src);
+          script.remove();
+          reject(new Error('Audio'));
+        };
+        document.head.append(script);
+      }),
+    );
+  }
+  return pendingSamples.get(src).then((row) => row[variant]);
+}
+// One clock for all the tracks. Swapping a sound preserves the band's position.
 const engine = (() => {
   let ctx,
     strips,
@@ -14,7 +36,8 @@ const engine = (() => {
     loading = false,
     animation;
   const local = new Map();
-  let activeHit = null;
+  let activeHit = null,
+    activePick = null;
   let previewNode;
   const amp = (db) => (db <= -80 ? 0 : 10 ** (db / 20));
 
@@ -110,13 +133,19 @@ const engine = (() => {
   }
   function sync() {
     if (!ctx) return;
-    if (playing && activeHit !== practiceHit) {
-      // Restore the channel at the band's current position when leaving a repeated hit.
-      const id = (activeHit || practiceHit).id;
-      sources[id].stop();
-      sources[id].disconnect();
-      startSource(id, ctx.currentTime, position + Math.max(0, ctx.currentTime - startedAt));
+    if (playing && (activeHit !== practiceHit || activePick !== pickLine)) {
+      const changed = new Set();
+      if (activeHit) changed.add(activeHit.id);
+      if (practiceHit) changed.add(practiceHit.id);
+      if (activePick !== pickLine) changed.add(3);
+      const now = ctx.currentTime;
+      for (const id of changed) {
+        sources[id].stop();
+        sources[id].disconnect();
+        startSource(id, now, position + Math.max(0, now - startedAt));
+      }
       activeHit = practiceHit;
+      activePick = pickLine;
     }
     strips.forEach((s, id) => apply(s, channels[id], audible(id), cue === id));
     apply(mix, channels[16], cue === null, cue === 16);
@@ -178,7 +207,7 @@ const engine = (() => {
     const file = local.get(id);
     const repeat = practiceHit?.id === id;
     const node = ctx.createBufferSource();
-    node.buffer = repeat ? practiceHit.buffer : file?.buffer || demoBuffers[id];
+    node.buffer = repeat ? practiceHit.buffer : file?.buffer || (id === 3 && pickLine) || demoBuffers[id];
     node.loop = true;
     node.loopEnd = file || repeat ? node.buffer.duration : Math.min(10, node.buffer.duration);
     node.connect(strips[id].trim);
@@ -191,8 +220,8 @@ const engine = (() => {
     previewNode.disconnect();
     previewNode = null;
   }
-  async function prepareHit(data) {
-    if (playing) halt();
+  async function prepareHit(data, pause = true) {
+    if (playing && pause) halt();
     stopPreview();
     if (!ctx) setup();
     const [, buffer] = await Promise.all([ctx.resume(), data.then(decode)]);
@@ -233,6 +262,7 @@ const engine = (() => {
       if ($('simulador').hidden) return;
       demoBuffers = buffers;
       activeHit = practiceHit;
+      activePick = pickLine;
       sync();
       startedAt = ctx.currentTime + 0.04;
       strips.forEach((strip, id) => startSource(id, startedAt, position));

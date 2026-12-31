@@ -97,7 +97,7 @@ const listeningProfiles = {
     ],
     [
       2000,
-      'La afinación y el ataque de los dedos se perciben mejor.',
+      'Se perciben mejor la afinación y el inicio de cada nota.',
       'El bajo puede quedar más suave y perderse entre las guitarras.',
       'Seguí la melodía del bajo con toda la banda.',
     ],
@@ -398,6 +398,8 @@ const levelText = (n) => (n <= -80 ? '−∞ dB' : plus(n) + ' dB');
 function describeEQ(profile, c, point, control, id) {
   const [hz, g, q] = c.bands[point];
   const tom = id === 12 || id === 13;
+  const bassNote = id === 3 && practiceHit?.id === 3 ? practiceHit : null;
+  const pick = id === 3 && (bassNote ? bassNote.tech === 1 : pickLine && !engine.filename(3));
   if (!point) {
     const [lo, hi, target] = tom
       ? id === 12
@@ -409,6 +411,18 @@ function describeEQ(profile, c, point, control, id) {
         'HPF apagado. Mover el corte todavía no cambia el sonido.',
         'Activá el filtro para comparar a ' + hz + ' Hz.',
       ];
+    if (bassNote && bassNote.tech !== 3) {
+      const fundamental = bassInfo(bassNote.position).hz;
+      return [
+        'La frecuencia fundamental de esta nota está cerca de ' +
+          showNumber(fundamental) +
+          ' Hz. ' +
+          (hz >= fundamental
+            ? 'El filtro ya reduce su peso.'
+            : 'El filtro corta por debajo de esa frecuencia.'),
+        'Activá y desactivá HPF para comparar cuánto grave queda.',
+      ];
+    }
     if (hz < lo)
       return [
         'El corte conserva casi todos los graves de la fuente. Podría quedar retumbe.',
@@ -424,7 +438,7 @@ function describeEQ(profile, c, point, control, id) {
       'Escuchá ' + target + '. Si pierde fuerza, bajá el corte unos 10 Hz.',
     ];
   }
-  const [, boost, cut, listen] =
+  let [, boost, cut, listen] =
     tom && hz >= 40 && hz < 120
       ? [
           120,
@@ -433,6 +447,22 @@ function describeEQ(profile, c, point, control, id) {
           'Escuchá el final del golpe junto al bombo.',
         ]
       : listeningProfiles[profile].find(([upper]) => hz < upper);
+  if (bassNote?.tech === 3) {
+    listen = 'Compará el golpe apagado con la misma cuerda tocada con los dedos.';
+    if (hz < 180) {
+      boost = 'Esta nota fantasma tiene poco grave. Puede sobresalir la vibración de la cuerda.';
+      cut = 'El golpe puede sonar más liviano, aunque la diferencia sea pequeña.';
+    }
+  } else if (pick && hz >= 800 && hz < 5000) {
+    boost = 'El clic de la púa se destaca y puede volverse áspero.';
+    cut = 'La púa se oye más suave, pero el inicio de la nota puede perder definición.';
+    listen = 'Compará el primer instante de cada nota con el grave que viene después.';
+  } else if (bassNote && hz < bassInfo(bassNote.position).hz * 0.7) {
+    listen =
+      'Esta zona queda por debajo de la nota elegida. Probá cerca de ' +
+      Math.round(bassInfo(bassNote.position).hz) +
+      ' Hz.';
+  }
   if (!c.eq)
     return [
       'El EQ está apagado. El punto se mueve, pero el ajuste no se escucha.',

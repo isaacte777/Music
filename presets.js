@@ -1,6 +1,8 @@
 const presets = {
   'Bajo eléctrico': {
     Cálido: [35, 85, 250, 1800, 6500, 3, -3, 1, -2],
+    'Cinco cuerdas': [25, 65, 250, 1400, 5500, 1, -2, 2, 0],
+    'Púa suave': [30, 80, 320, 2500, 6000, 1, -2, -2, -1],
     Slap: [35, 90, 450, 2500, 7000, 4, -4, 2, 4],
     Definido: [40, 80, 300, 1500, 5000, 2, -3, 4, 2],
   },
@@ -20,6 +22,8 @@ const problems = {
     ['Falta profundidad', 1, 80, 3],
     ['Turbio', 2, 250, -3],
     ['No se distingue', 3, 1500, 3],
+    ['La púa suena filosa', 3, 2500, -2],
+    ['El Si grave pierde fuerza', 0, 25, 0],
     ['Falta brillo slap', 4, 6500, 3],
     ['Vibraciones', 0, 35, 0],
   ],

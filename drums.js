@@ -36,45 +36,30 @@ const hits = [
   [7, 'Ride sizzle', 'El ride mantiene una vibración fina detrás de cada toque de baqueta.'],
 ];
 const strengths = ['Suave', 'Medio', 'Fuerte'];
-const drumAudio = [],
-  pendingAudio = [];
-let drumOnly = false,
+const drumAudio = [];
+let practiceGroup = null,
   practiceHit = null,
   hitIndex = 0,
   forceIndex = 1,
   hitRequest = 0;
-function clearDrums() {
-  drumOnly = false;
+function clearPractice() {
+  practiceGroup = null;
   practiceHit = null;
 }
 function audible(id) {
   if (isolated) return id === selected;
-  return !drumOnly || drumChannels.includes(id);
+  return inGroup(id);
+}
+function inGroup(id) {
+  return !practiceGroup || drumChannels.includes(id) || (practiceGroup === 'rhythm' && id === 3);
 }
 function drumToolbar() {
-  if (!drumOnly && !drumChannels.includes(selected)) return '';
+  if (!practiceGroup && !drumChannels.includes(selected)) return '';
   const caption = practiceHit
     ? hits[practiceHit.index][1] + ' · ' + strengths[practiceHit.force]
     : 'Probar golpes';
   return `<div class="drum-tools"><button id="kit-play" data-action="play"></button><button data-action="drums">${icon('drums')}${caption}</button>
-  <button data-action="${drumOnly ? 'mix' : 'drum-group'}">${drumOnly ? 'Volver a mezcla' : 'Oír batería'}</button></div>`;
-}
-// Load only the three intensities of the requested sound. Works with file:// as well as Pages.
-function hitData(index, force) {
-  if (!pendingAudio[index]) {
-    pendingAudio[index] = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = 'assets/drums/' + index + '.js?v=drums1';
-      script.onload = () => resolve(drumAudio[index]);
-      script.onerror = () => {
-        delete pendingAudio[index];
-        script.remove();
-        reject(new Error('Audio'));
-      };
-      document.head.append(script);
-    });
-  }
-  return pendingAudio[index].then((row) => row[force]);
+  <button data-action="${practiceGroup ? 'mix' : 'drum-group'}">${practiceGroup ? 'Volver a mezcla' : 'Oír batería'}</button></div>`;
 }
 const pads = [
   [0, 'Bombo', 50, 70, 34, 'kick'],
@@ -94,7 +79,7 @@ function padActive(index) {
   return hits[index][0] === hits[hitIndex][0];
 }
 function openDrums() {
-  if (practiceHit) {
+  if (practiceHit && drumChannels.includes(practiceHit.id)) {
     hitIndex = practiceHit.index;
     forceIndex = practiceHit.force;
   } else if (drumChannels.includes(selected) && hits[hitIndex][0] !== selected)
@@ -177,7 +162,7 @@ async function tryHit(i, force = forceIndex, repeat = false) {
   const status = $('hit-status');
   status.textContent = 'Cargando golpe…';
   try {
-    const buffer = await engine.prepareHit(hitData(i, force));
+    const buffer = await engine.prepareHit(sampleData('drums', drumAudio, i, force));
     if (request !== hitRequest || !$('dialog').open) return;
     if (!repeat) {
       engine.preview(buffer);
@@ -205,7 +190,7 @@ function startDrumMode(id, hit) {
   select(id);
   practiceHit = hit;
   isolated = Boolean(hit);
-  drumOnly = !hit;
+  practiceGroup = hit ? null : 'drums';
   point = id === 5 || id === 12 || id === 13 ? 1 : 3;
   openPanel('eq');
   engine.play();
