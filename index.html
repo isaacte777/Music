@@ -4,10 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Yamaha DM3 · Audio Lab</title>
-    <link rel="stylesheet" href="styles.css?v=bass1" />
+    <link rel="stylesheet" href="styles.css?v=seq1" />
     <link rel="stylesheet" href="console.css" />
-    <link rel="stylesheet" href="drums.css?v=bass1" />
-    <link rel="stylesheet" href="bass.css?v=bass1" />
+    <link rel="stylesheet" href="drums.css?v=seq1" />
+    <link rel="stylesheet" href="bass.css?v=seq1" />
+    <link rel="stylesheet" href="sequence.css?v=seq1" />
   </head>
   <body>
     <header>
@@ -15,6 +16,7 @@
         <a class="brand" href="#simulador"><span data-icon="logo"></span>Audio Lab</a>
         <nav>
           <a href="#simulador"><span data-icon="mix"></span>Simulador</a>
+          <a href="#secuencias"><span data-icon="sequence"></span>Secuencias</a>
           <a href="#eq"><span data-icon="wave"></span>Guía de EQ</a>
           <a href="#manual"><span data-icon="book"></span>Manual</a>
         </nav>
@@ -57,6 +59,11 @@
             </div>
           </div>
         </div>
+        <div id="sequence-banner" hidden>
+          <strong>Tu secuencia</strong><span id="sequence-details"></span>
+          <a href="#secuencias">Editar</a>
+          <button data-action="exit-sequence">Volver a la demo</button>
+        </div>
         <div class="workspace">
           <div class="device">
             <div class="console" id="console" aria-label="Superficie de control Yamaha DM3"></div>
@@ -86,6 +93,7 @@
           <button data-action="zoom"><span data-icon="expand"></span>Ampliar consola</button>
         </div>
       </section>
+      <section id="secuencias" hidden></section>
       <section id="eq" hidden></section>
       <section id="manual" hidden></section>
     </main>
@@ -119,14 +127,15 @@
       <b></b>
       <p></p>
     </div>
-    <script src="presets.js?v=bass1"></script>
-    <script src="glossary.js?v=bass1"></script>
-    <script src="lessons.js?v=bass1"></script>
-    <script src="assets/demo.js?v=bass1"></script>
-    <script src="sound.js?v=bass1"></script>
-    <script src="coaching.js?v=bass1"></script>
-    <script src="drums.js?v=bass1"></script>
-    <script src="bass.js?v=bass1"></script>
-    <script src="app.js?v=bass1"></script>
+    <script src="presets.js?v=seq1"></script>
+    <script src="glossary.js?v=seq1"></script>
+    <script src="lessons.js?v=seq1"></script>
+    <script src="assets/demo.js?v=seq1"></script>
+    <script src="sound.js?v=seq1"></script>
+    <script src="coaching.js?v=seq1"></script>
+    <script src="drums.js?v=seq1"></script>
+    <script src="bass.js?v=seq1"></script>
+    <script src="sequence.js?v=seq1"></script>
+    <script src="app.js?v=seq1"></script>
   </body>
 </html>

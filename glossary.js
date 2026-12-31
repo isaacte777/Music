@@ -173,6 +173,25 @@ const glossary = (() => {
       'Son las barritas metálicas del mástil de una guitarra o un bajo. El golpe de la cuerda contra ellas puede hacer un ruido metálico.',
     ],
     [
+      'Acorde|acordes',
+      'Varias notas que suenan juntas. En Secuencias elegí Mayor o Menor y tocá un solo botón para oír el acorde completo.',
+    ],
+    [
+      'Compás|compases',
+      'Grupo de pulsos que se repite. En esta grabadora cada compás se cuenta uno, dos, tres, cuatro.',
+    ],
+    ['Pulso|pulsos', 'Es el latido regular de la música. Podés seguirlo marcando el tiempo con el pie.'],
+    ['BPM', 'Cantidad de pulsos por minuto. Cuanto mayor sea este número, más rápido se repite el ritmo.'],
+    ['Bucle', 'Fragmento que vuelve al principio cuando termina. Podés sumar nuevos sonidos en cada vuelta.'],
+    [
+      'Metrónomo',
+      'Clic que marca el pulso para ayudarte a tocar a tiempo. En esta grabadora queda fuera del archivo final.',
+    ],
+    [
+      'WAV',
+      'Archivo de sonido que podés escuchar o abrir en un programa de grabación. Para poder cambiar casillas después, guardá también el proyecto.',
+    ],
+    [
       'Al aire',
       'La cuerda suena sin que la aprietes contra un traste. En el dibujo se toca en la columna 0.',
     ],

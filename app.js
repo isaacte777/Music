@@ -1,5 +1,9 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
+  sequence: 'M3 5h5v5H3zm13 0h5v5h-5zM9.5 14h5v5h-5zM3 14v5m18-5v5M12 5v5',
+  metronome: 'M3 21 9 3h5l6 18H3zm9-5 8-13M9 16h6',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  stop: 'M5 5h14v14H5z',
   bass: 'M13 9l7-7 2 2-7 7m-2-2c-1-2-5-2-5 1 0 3-5 1-6 6-1 4 2 7 6 6 5-1 3-6 6-6s3-4 1-5M6 16l2 2m2-6 2 2M19 3l-1-1m3 3 1 1',
   drums: 'M3 11c0-4 18-4 18 0v7c0 4-18 4-18 0zM3 11c0 4 18 4 18 0M7 14v6m10-6v6M2 3l9 7M21 2l-7 8',
   dictionary: 'M5 21V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 13l3-7 3 7m-5-2h4',
@@ -125,6 +129,7 @@ function toBands(a) {
   return a.slice(0, 5).map((f, i) => [f, i ? a[i + 4] : 0, 1]);
 }
 function init() {
+  engine.setSequence(null);
   pickLine = null;
   clearPractice();
   comparison = null;
@@ -174,11 +179,13 @@ function playerLabel() {
   const listening = cue !== null || isolated;
   const target = listening
     ? channel().name
-    : practiceGroup === 'rhythm'
-      ? 'bajo + batería'
-      : practiceGroup
-        ? 'batería'
-        : 'mezcla';
+    : engine.sequence
+      ? 'secuencia'
+      : practiceGroup === 'rhythm'
+        ? 'bajo + batería'
+        : practiceGroup
+          ? 'batería'
+          : 'mezcla';
   const kitPlay = $('kit-play');
   if (kitPlay) {
     kitPlay.innerHTML = icon(engine.playing ? 'pause' : 'play');
@@ -189,7 +196,7 @@ function playerLabel() {
   $('play').innerHTML = engine.loading
     ? 'Cargando…'
     : engine.playing
-      ? icon('pause') + 'Pausar' + (listening || practiceGroup ? ' · ' + target : '')
+      ? icon('pause') + 'Pausar' + (listening || practiceGroup || engine.sequence ? ' · ' + target : '')
       : icon('play') + 'Oír ' + target;
   const solo = $('solo');
   if (solo) {
@@ -235,6 +242,7 @@ function setCue(id) {
 }
 
 function audition(id) {
+  engine.setSequence(null);
   clearPractice();
   $('dialog').close();
   cue = null;
@@ -716,7 +724,7 @@ function renderGuide() {
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
  <div class="track-line"><button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>
  ${selected < 16 ? '<button id="solo" data-action="solo"></button>' : ''}</div>
- ${selected === 3 ? bassToolbar() : drumToolbar()}
+ ${engine.sequence ? sequencer.toolbar() : selected === 3 ? bassToolbar() : drumToolbar()}
  ${selected > 16 ? '<p class="simulation-note">Bus de práctica visual. El audio se mezcla en CH 1–16 y MAIN.</p>' : ''}${details}`;
   playerLabel();
   glossary.mark($('guide'));
@@ -839,6 +847,20 @@ function run(action, el) {
     }
     case 'play':
       return engine.toggle();
+    case 'record-sequence':
+      $('dialog').close();
+      location.hash = 'secuencias';
+      return;
+    case 'exit-sequence': {
+      const playing = engine.playing;
+      engine.setSequence(null);
+      cue = null;
+      isolated = false;
+      clearPractice();
+      render();
+      if (playing) engine.play();
+      return;
+    }
     case 'bass':
       return openBass();
     case 'bass-note':
@@ -1152,12 +1174,16 @@ function route() {
   hidePreview();
   clearTimeout(timer);
   $('toast').textContent = '';
-  const target = ['eq', 'manual'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'simulador';
+  const target = ['eq', 'manual', 'secuencias'].includes(location.hash.slice(1))
+    ? location.hash.slice(1)
+    : 'simulador';
+  if (target !== 'secuencias') sequencer.leave();
   document.querySelectorAll('main>section').forEach((el) => (el.hidden = el.id !== target));
   document.querySelectorAll('nav a').forEach((el) => el.classList.toggle('active', el.hash === '#' + target));
   window.scrollTo(0, 0);
   if (target === 'simulador') drawGraph();
   else if (engine.playing) engine.toggle();
+  if (target === 'secuencias') sequencer.mount();
   if (location.hash === '#bateria') openDrums();
   if (location.hash === '#bajo') openBass();
 }

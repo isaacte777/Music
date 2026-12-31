@@ -36,6 +36,18 @@ const engine = (() => {
     loading = false,
     animation;
   const local = new Map();
+  let sequence = null;
+  function setSequence(tracks) {
+    if (sequence === tracks) return;
+    halt(true);
+    sequence = tracks;
+    $('sequence-banner').hidden = !tracks;
+    playerLabel();
+  }
+  function audioContext() {
+    if (!ctx) setup();
+    return ctx;
+  }
   let activeHit = null,
     activePick = null;
   let previewNode;
@@ -207,9 +219,13 @@ const engine = (() => {
     const file = local.get(id);
     const repeat = practiceHit?.id === id;
     const node = ctx.createBufferSource();
-    node.buffer = repeat ? practiceHit.buffer : file?.buffer || (id === 3 && pickLine) || demoBuffers[id];
+    node.buffer = sequence
+      ? sequence.get(id) || sequence.silence
+      : repeat
+        ? practiceHit.buffer
+        : file?.buffer || (id === 3 && pickLine) || demoBuffers[id];
     node.loop = true;
-    node.loopEnd = file || repeat ? node.buffer.duration : Math.min(10, node.buffer.duration);
+    node.loopEnd = sequence || file || repeat ? node.buffer.duration : Math.min(10, node.buffer.duration);
     node.connect(strips[id].trim);
     node.start(when, repeat ? 0 : offset % node.loopEnd);
     sources[id] = node;
@@ -258,7 +274,7 @@ const engine = (() => {
     playerLabel();
     try {
       if (!ctx) setup();
-      const [, buffers] = await Promise.all([ctx.resume(), decodeDemo()]);
+      const [, buffers] = await Promise.all([ctx.resume(), sequence ? null : decodeDemo()]);
       if ($('simulador').hidden) return;
       demoBuffers = buffers;
       activeHit = practiceHit;
@@ -290,6 +306,7 @@ const engine = (() => {
     try {
       if (!ctx) setup();
       const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+      setSequence(null);
       halt(true);
       local.set(id, { buffer, name: file.name });
       return true;
@@ -302,6 +319,12 @@ const engine = (() => {
     }
   }
   return {
+    audioContext,
+    decode,
+    setSequence,
+    get sequence() {
+      return sequence;
+    },
     play,
     prepareHit,
     preview,

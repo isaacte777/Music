@@ -105,6 +105,7 @@ function openDrums() {
       <div id="hit-status" role="status"></div>
     </div>
   </div>
+  <button class="to-sequence" data-action="record-sequence">${icon('sequence')}Grabar ritmo y acordes</button>
   <div class="kit-credit">21 golpes · 63 grabaciones de <a href="https://shop.karoryfer.com/pages/free-big-rusty-drums" target="_blank" rel="noopener">Karoryfer Samples</a> vía <a href="https://audizer.com/free-drum-kits/big-rusty/" target="_blank" rel="noopener">Audizer</a> · CC0</div>`,
   );
   displayHit();
@@ -182,6 +183,7 @@ function playDrums() {
   startDrumMode($('dialog').open ? hits[hitIndex][0] : drumChannels.includes(selected) ? selected : 5, null);
 }
 function startDrumMode(id, hit) {
+  engine.setSequence(null);
   hitRequest++;
   engine.stopPreview();
   $('dialog').close();

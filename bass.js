@@ -105,6 +105,7 @@ function openBass() {
       <button class="btn" data-action="bass-rhythm">${icon('drums')}Bajo + batería</button>
     </div>
     <div id="bass-status" role="status">Elegí una nota para escucharla.</div>
+    <button class="to-sequence" data-action="record-sequence">${icon('sequence')}Grabar acordes y ritmo</button>
     <div class="kit-credit">33 notas · 297 grabaciones de <a target="_blank" rel="noopener" href="https://shop.karoryfer.com/pages/free-black-and-blue-basses">Black And Blue Basses · Karoryfer</a> · CC0</div>
     </div>`,
   );
@@ -220,6 +221,7 @@ async function playBassLine(rhythm) {
   enterBass(null, rhythm);
 }
 function enterBass(hit, rhythm) {
+  engine.setSequence(null);
   engine.stopPreview();
   $('dialog').close();
   clearPractice();
