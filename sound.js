@@ -14,6 +14,8 @@ const engine = (() => {
     loading = false,
     animation;
   const local = new Map();
+  let activeHit = null;
+  let previewNode;
   const amp = (db) => (db <= -80 ? 0 : 10 ** (db / 20));
 
   function processor() {
@@ -108,7 +110,15 @@ const engine = (() => {
   }
   function sync() {
     if (!ctx) return;
-    strips.forEach((s, id) => apply(s, channels[id], !isolated || selected === id, cue === id));
+    if (playing && activeHit !== practiceHit) {
+      // Restore the channel at the band's current position when leaving a repeated hit.
+      const id = (activeHit || practiceHit).id;
+      sources[id].stop();
+      sources[id].disconnect();
+      startSource(id, ctx.currentTime, position + Math.max(0, ctx.currentTime - startedAt));
+      activeHit = practiceHit;
+    }
+    strips.forEach((s, id) => apply(s, channels[id], audible(id), cue === id));
     apply(mix, channels[16], cue === null, cue === 16);
     smooth(monitor.gain, (0.65 * phones) / 100);
   }
@@ -157,16 +167,60 @@ const engine = (() => {
     drawGraph();
     playerLabel();
   }
+  function decode(text) {
+    const data = atob(text);
+    const bytes = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+    return ctx.decodeAudioData(bytes.buffer);
+  }
+  let demoBuffers;
+  function startSource(id, when, offset) {
+    const file = local.get(id);
+    const repeat = practiceHit?.id === id;
+    const node = ctx.createBufferSource();
+    node.buffer = repeat ? practiceHit.buffer : file?.buffer || demoBuffers[id];
+    node.loop = true;
+    node.loopEnd = file || repeat ? node.buffer.duration : Math.min(10, node.buffer.duration);
+    node.connect(strips[id].trim);
+    node.start(when, repeat ? 0 : offset % node.loopEnd);
+    sources[id] = node;
+  }
+  function stopPreview() {
+    if (!previewNode) return;
+    previewNode.stop();
+    previewNode.disconnect();
+    previewNode = null;
+  }
+  async function prepareHit(data) {
+    if (playing) halt();
+    stopPreview();
+    if (!ctx) setup();
+    const [, buffer] = await Promise.all([ctx.resume(), data.then(decode)]);
+    return buffer;
+  }
+  function preview(buffer) {
+    stopPreview();
+    smooth(monitor.gain, (0.65 * phones) / 100);
+    previewNode = ctx.createBufferSource();
+    previewNode.buffer = buffer;
+    previewNode.connect(monitor);
+    previewNode.start();
+  }
+  function makeRepeat(buffer) {
+    const interval = buffer.duration <= 1.24 ? 1.25 : 2.5;
+    const loop = ctx.createBuffer(buffer.numberOfChannels, ctx.sampleRate * interval, ctx.sampleRate);
+    for (let i = 0; i < buffer.numberOfChannels; i++) {
+      const input = buffer.getChannelData(i),
+        output = loop.getChannelData(i);
+      const end = Math.min(input.length, output.length);
+      output.set(input.subarray(0, end));
+      const fade = Math.min(end, ctx.sampleRate * 0.15);
+      for (let j = 0; j < fade; j++) output[end - 1 - j] *= j / fade;
+    }
+    return loop;
+  }
   function decodeDemo() {
-    if (!decoded)
-      decoded = Promise.all(
-        demoTracks.map((text) => {
-          const data = atob(text);
-          const bytes = new Uint8Array(data.length);
-          for (let i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
-          return ctx.decodeAudioData(bytes.buffer);
-        }),
-      );
+    if (!decoded) decoded = Promise.all(demoTracks.map(decode));
     return decoded;
   }
   async function play() {
@@ -177,18 +231,11 @@ const engine = (() => {
       if (!ctx) setup();
       const [, buffers] = await Promise.all([ctx.resume(), decodeDemo()]);
       if ($('simulador').hidden) return;
+      demoBuffers = buffers;
+      activeHit = practiceHit;
       sync();
       startedAt = ctx.currentTime + 0.04;
-      for (const [id, strip] of strips.entries()) {
-        const file = local.get(id);
-        const node = ctx.createBufferSource();
-        node.buffer = file?.buffer || buffers[id];
-        node.loop = true;
-        node.loopEnd = file ? node.buffer.duration : Math.min(10, node.buffer.duration);
-        node.connect(strip.trim);
-        node.start(startedAt, position % node.loopEnd);
-        sources.push(node);
-      }
+      strips.forEach((strip, id) => startSource(id, startedAt, position));
       playing = true;
       frame();
     } catch {
@@ -226,6 +273,10 @@ const engine = (() => {
   }
   return {
     play,
+    prepareHit,
+    preview,
+    stopPreview,
+    makeRepeat,
     sync,
     load,
     toggle: () => (playing ? halt() : play()),

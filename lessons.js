@@ -1,4 +1,4 @@
-﻿const bandsInfo = [
+const bandsInfo = [
   [
     'Filtro paso alto',
     'El HPF atenúa las frecuencias por debajo del corte. Reduce vibraciones, viento y golpes de micrófono. Solo tiene control de frecuencia en esta práctica.',
@@ -131,7 +131,7 @@ const guides = {
   ],
 };
 const helpText =
-  '<ol><li>Abrí Pistas y elegí Bajo (CH 4) para escucharlo solo. Mové los puntos del EQ y tocá Volver a mezcla para comparar sin perder los ajustes.</li><li>Con la mezcla sonando, tocá el nombre de un canal o SEL para editarlo. Escuchar solo respeta ON y el fader. CUE permite escucharlo incluso si está silenciado. Para poner tu grabación en ese canal, abrí la flecha junto al botón de reproducción.</li><li>Arrastrá un punto de la curva o usá los deslizadores. Tocá el interruptor de EQ para comparar. HPF se controla por separado. Para escribir un valor exacto, tocá el número junto al deslizador. En Restablecer podés dejar plana solo la EQ del canal.</li><li>Después de mover un control, alterná Antes y Ahora para comparar el último cambio. Queda aplicado el ajuste que dejás seleccionado.</li><li>Explorá DYN, MIX, los faders y los mandos. Las flechas de la guía recorren las funciones. En el celular podés ampliar la consola y desplazarla lateralmente.</li></ol><p>Las 16 pistas de práctica se repiten cada 10 segundos. Las voces son sonidos vocales sin letra. Los archivos propios se repiten según su duración. Las recomendaciones de Qué escuchar se basan en el canal y los ajustes. Son orientativas y los efectos, envíos y conexiones se enseñan sin emular el hardware.</p>';
+  '<ol><li>En Batería tocá una pieza y elegí la intensidad. Repetir y ecualizar usa el canal indicado. Oír batería completa reúne los seis canales en CUSTOM 2. Las variantes de cada canal comparten los ajustes. El ritmo de la demo combina golpes grabados por separado.</li><li>Abrí Pistas y elegí Bajo (CH 4) para escucharlo solo. Mové los puntos del EQ y tocá Volver a mezcla para comparar sin perder los ajustes.</li><li>Con la mezcla sonando, tocá el nombre de un canal o SEL para editarlo. Escuchar solo respeta ON y el fader. CUE permite escucharlo incluso si está silenciado. Para poner tu grabación en ese canal, abrí la flecha junto al botón de reproducción.</li><li>Arrastrá un punto de la curva o usá los deslizadores. Tocá el interruptor de EQ para comparar. HPF se controla por separado. Para escribir un valor exacto, tocá el número junto al deslizador. En Restablecer podés dejar plana solo la EQ del canal.</li><li>Después de mover un control, alterná Antes y Ahora para comparar el último cambio. Queda aplicado el ajuste que dejás seleccionado.</li><li>Explorá DYN, MIX, los faders y los mandos. Las flechas de la guía recorren las funciones. En el celular podés ampliar la consola y desplazarla lateralmente.</li></ol><p>Las 16 pistas de práctica se repiten cada 10 segundos. Las voces son sonidos vocales sin letra. Los archivos propios se repiten según su duración. Las recomendaciones de Qué escuchar se basan en el canal y los ajustes. Son orientativas y los efectos, envíos y conexiones se enseñan sin emular el hardware.</p>';
 
 // Each entry includes its corresponding chapter number in Yamaha's Spanish reference.
 const chapters = [
@@ -416,6 +416,10 @@ const instruments = {
   'Guitarra eléctrica': 10,
   Bombo: 5,
   Caja: 6,
+  'Toms agudos': 12,
+  'Toms graves': 13,
+  'Hi-hat': 14,
+  'Crash y ride': 7,
   Teclado: 4,
 };
 const cuts = [
@@ -428,6 +432,8 @@ const cuts = [
   ['Voz grave', '70–100 Hz'],
   ['Voz aguda', '90–120 Hz'],
   ['Caja', '80–120 Hz'],
+  ['Toms agudos', '40–65 Hz'],
+  ['Toms graves', '25–40 Hz'],
   ['Platillos', '150–300 Hz'],
 ];
 const mapEQ = [

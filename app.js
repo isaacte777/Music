@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
+  drums: 'M3 11c0-4 18-4 18 0v7c0 4-18 4-18 0zM3 11c0 4 18 4 18 0M7 14v6m10-6v6M2 3l9 7M21 2l-7 8',
   dictionary: 'M5 21V5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1 0-4h12M9 13l3-7 3 7m-5-2h4',
   logo: 'M2 10v4M6 6v12M10 2v20M14 7v10M18 4v16M22 9v6',
   mix: 'M4 3v5m0 4v9M12 3v10m0 4v4M20 3v3m0 4v11M1.6 8h4.8v4H1.6zM9.6 13h4.8v4H9.6zM17.6 6h4.8v4h-4.8z',
@@ -49,7 +50,7 @@ const names = [
   'Teclado',
   'Bombo',
   'Caja',
-  'OH',
+  'Platos',
   'Voz 3',
   'Coros',
   'Eléctrica',
@@ -109,13 +110,13 @@ const trackNames = [
   'Teclado',
   'Bombo',
   'Caja',
-  'Platos (OH)',
+  'Crash y ride',
   'Voz 3',
   'Coros',
   'Guitarra eléctrica',
   'Piano',
-  'Tom 1',
-  'Tom 2',
+  'Toms agudos',
+  'Toms graves',
   'Hi-hat',
   'Ambiente',
 ];
@@ -123,6 +124,7 @@ function toBands(a) {
   return a.slice(0, 5).map((f, i) => [f, i ? a[i + 4] : 0, 1]);
 }
 function init() {
+  clearDrums();
   comparison = null;
   channels = names.map((name, i) => ({
     name,
@@ -168,12 +170,18 @@ function toast(message) {
 }
 function playerLabel() {
   const listening = cue !== null || isolated;
-  const target = listening ? channel().name : 'mezcla';
+  const target = listening ? channel().name : drumOnly ? 'batería' : 'mezcla';
+  const kitPlay = $('kit-play');
+  if (kitPlay) {
+    kitPlay.innerHTML = icon(engine.playing ? 'pause' : 'play');
+    kitPlay.setAttribute('aria-label', (engine.playing ? 'Pausar ' : 'Reproducir ') + target);
+    kitPlay.disabled = engine.loading;
+  }
   $('play').disabled = engine.loading;
   $('play').innerHTML = engine.loading
     ? 'Cargando…'
     : engine.playing
-      ? icon('pause') + 'Pausar' + (listening ? ' · ' + target : '')
+      ? icon('pause') + 'Pausar' + (listening || drumOnly ? ' · ' + target : '')
       : icon('play') + 'Oír ' + target;
   const solo = $('solo');
   if (solo) {
@@ -185,7 +193,8 @@ function playerLabel() {
     .forEach((el) => {
       el.classList.toggle(
         'dimmed',
-        listening && Number(el.dataset.i) !== selected && Number(el.dataset.i) !== 16,
+        Number(el.dataset.i) !== 16 &&
+          (cue !== null ? cue !== Number(el.dataset.i) : !audible(Number(el.dataset.i))),
       );
     });
 }
@@ -209,6 +218,7 @@ function tracksDialog() {
 }
 function setCue(id) {
   if (id > 16) return toast('La escucha está disponible en CH 1–16 y MAIN.');
+  clearDrums();
   select(id);
   isolated = false;
   cue = cue === id ? null : id;
@@ -217,6 +227,7 @@ function setCue(id) {
 }
 
 function audition(id) {
+  clearDrums();
   $('dialog').close();
   cue = null;
   isolated = true;
@@ -225,6 +236,7 @@ function audition(id) {
 }
 
 function listenToMix() {
+  clearDrums();
   $('dialog').close();
   isolated = false;
   cue = null;
@@ -696,13 +708,16 @@ function renderGuide() {
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
  <div class="track-line"><button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>
  ${selected < 16 ? '<button id="solo" data-action="solo"></button>' : ''}</div>
+ ${drumToolbar()}
  ${selected > 16 ? '<p class="simulation-note">Bus de práctica visual. El audio se mezcla en CH 1–16 y MAIN.</p>' : ''}${details}`;
   playerLabel();
   glossary.mark($('guide'));
   updateCoach();
 }
 function select(i) {
+  if (!drumChannels.includes(i) && i !== 16) drumOnly = false;
   if (i !== selected) {
+    practiceHit = null;
     cue = null;
     editing = 'freq';
   }
@@ -816,6 +831,16 @@ function run(action, el) {
     }
     case 'play':
       return engine.toggle();
+    case 'drums':
+      return openDrums();
+    case 'drum-group':
+      return playDrums();
+    case 'hit':
+      return tryHit(i);
+    case 'strength':
+      return tryHit(hitIndex, i);
+    case 'repeat-hit':
+      return repeatHit();
     case 'tracks':
       return tracksDialog();
     case 'audition':
@@ -823,7 +848,13 @@ function run(action, el) {
     case 'mix':
       return listenToMix();
     case 'solo':
-      if (cue !== null) return listenToMix();
+      if (cue !== null || practiceHit) return listenToMix();
+      if (drumOnly) {
+        drumOnly = false;
+        isolated = true;
+        render();
+        return engine.play();
+      }
       isolated = !isolated;
       engine.sync();
       playerLabel();
@@ -948,6 +979,7 @@ function run(action, el) {
       } catch {}
       if (!scene) return toast('Guardá una escena primero.');
       ({ channels, selected, bank } = JSON.parse(scene));
+      clearDrums();
       cue = null;
       isolated = false;
       point = 2;
@@ -980,6 +1012,7 @@ $('file').onchange = async (e) => {
   $('dialog').close();
   e.target.value = '';
   if (await engine.load(file, id)) {
+    clearDrums();
     isolated = true;
     cue = null;
     jumpTo(id);
@@ -1102,6 +1135,7 @@ function route() {
   window.scrollTo(0, 0);
   if (target === 'simulador') drawGraph();
   else if (engine.playing) engine.toggle();
+  if (location.hash === '#bateria') openDrums();
 }
 window.addEventListener('hashchange', route);
 new ResizeObserver(() => drawGraph()).observe($('console'));

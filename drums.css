@@ -1,0 +1,314 @@
+/* Acoustic kit. The buttons are also the touch targets and keyboard controls. */
+dialog:has(.kit) {
+  width: min(855px, 95vw);
+  max-height: 95dvh;
+}
+.kit {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 24px;
+}
+.kit-stage {
+  position: relative;
+  aspect-ratio: 1.26;
+  border-radius: 15px;
+  isolation: isolate;
+  background:
+    radial-gradient(#939ebb29 1px, transparent 1px) 0 0/15px 15px,
+    radial-gradient(ellipse at center, #344058, #131a29);
+  box-shadow: inset 0 0 0 1px #0005;
+  container-type: inline-size;
+}
+.kit-stage:before,
+.kit-stage:after {
+  content: '';
+  position: absolute;
+  inset: 20% 43% 35%;
+  border: 5px solid #828b98;
+  border-radius: 12px;
+  box-shadow:
+    0 3px 5px #000b,
+    inset 0 0 3px #fff;
+  transform: rotate(32deg);
+  z-index: -1;
+}
+.kit-stage:after {
+  transform: rotate(-32deg);
+}
+.kit .pad {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  color: #fff;
+  background: repeating-conic-gradient(
+    #8a93a0 0deg,
+    #f2f4f9 8deg,
+    #485565 22deg,
+    #b6c5da 39deg,
+    #8a93a0 45deg
+  );
+  box-shadow:
+    0 1.1cqw 0 #242935,
+    0 1.6cqw 0 #93442b,
+    0 2cqw 0 #181d28,
+    0 3cqw 4cqw #0009;
+  border: 1px solid #13161d;
+  transition: box-shadow 0.12s;
+}
+.kit .pad:before,
+.kit .pad:after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.kit .skin:before,
+.kit .kick:before {
+  inset: 6%;
+  border: 1px solid #525459;
+  box-shadow:
+    inset 0 0.5cqw 2cqw #43485891,
+    0 0 0 0.3cqw #f7fcff;
+  background: radial-gradient(ellipse at 62% 48%, #c9ced7, #eeebe6 57%, #ced1d9);
+}
+.kit .kick:before {
+  background: radial-gradient(ellipse at top, #404957, #0d121b 85%);
+}
+.kit .skin:after,
+.kit .kick:after {
+  inset: 1%;
+  background: repeating-conic-gradient(#ffffff 0deg, #3b4652 4deg, transparent 6deg 45deg);
+  mask: radial-gradient(circle, transparent 63%, black 64%);
+}
+.kit .gold {
+  background:
+    repeating-radial-gradient(#73421424 0 0.2cqw, transparent 0.24cqw 0.55cqw),
+    conic-gradient(
+      from 20deg,
+      #825019,
+      #ffe8a2,
+      #b58236,
+      #fcd781,
+      #a16a24,
+      #bc8833,
+      #ffe8a0,
+      #9d6625,
+      #edbf57,
+      #825019
+    );
+  border: 1px solid #ffdb88;
+  box-shadow:
+    0 0.65cqw 0 #77562b,
+    0 2cqw 4cqw #03040a94;
+}
+.kit .gold:before {
+  inset: 35%;
+  background: radial-gradient(circle at 39% 30%, #fff3ba, #cd933f 40%, #885018 65%, #ffd986);
+  box-shadow: 0 0.4cqw 1cqw #2e190b82;
+}
+.kit .gold:after {
+  inset: 46%;
+  background: #24242a;
+  border: 1px solid #f4f1da;
+}
+.kit .pad span {
+  background: #151d2edb;
+  border-radius: 6px;
+  z-index: 1;
+  font-size: clamp(11px, 3.3cqw, 15px);
+  padding: 0.5cqw 1.5cqw;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.kit .gold span {
+  translate: 0 83%;
+}
+.kit .pad[aria-pressed='true'],
+.kit .pad:hover {
+  outline: 0.83cqw solid #72beff;
+  outline-offset: 0.4cqw;
+  z-index: 2;
+}
+.kit .pad[aria-pressed='true'] span {
+  background: #1759e0;
+}
+.kit .pad:active {
+  scale: 0.96;
+}
+.kit .kit-group,
+.kit .primary {
+  width: 100%;
+  margin-top: 13px;
+}
+.kit-group,
+.drum-tools button,
+.kit-credit a {
+  color: var(--blue);
+}
+.kit-edit {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.kit-edit h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.kit-edit small {
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+.kit-edit b {
+  font-size: 13px;
+  margin-top: auto;
+  font-weight: 620;
+}
+#hit-options,
+.strengths,
+.drum-tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#hit-options {
+  margin: 12px 0;
+}
+#hit-options button,
+.strengths button,
+.drum-tools button {
+  font-size: 13px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  gap: 6px;
+}
+#hit-options svg {
+  width: 12px;
+  height: 12px;
+}
+.strengths {
+  margin-top: 7px;
+}
+.strengths button {
+  flex: 1;
+}
+.kit-edit button[aria-pressed='true'],
+.kit-edit button:not(.primary):hover {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: var(--soft);
+}
+#hit-copy {
+  font-size: 14px;
+}
+#kit-tip {
+  color: var(--blue);
+  font-size: 13px;
+  margin: 10px 0 16px;
+}
+.kit-credit,
+#hit-status {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+#hit-status {
+  margin-top: 8px;
+  min-height: 18px;
+}
+.kit-credit {
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.kit-credit a {
+  display: inline;
+  text-decoration: underline;
+}
+.drum-tools {
+  justify-content: space-between;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.drum-tools button {
+  font-size: 12px;
+  border: none;
+  padding: 5px 0;
+}
+.drum-tools svg {
+  width: 16px;
+  height: 16px;
+}
+#kit-play {
+  width: 34px;
+  height: 34px;
+  color: white;
+  background: #255fee;
+}
+.drum-tools button[data-action='drums'] {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 8em;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  dialog:has(.kit) {
+    padding: 16px;
+    width: min(450px, 96vw);
+  }
+  .kit {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .kit-stage {
+    width: min(100%, 40dvh);
+    min-width: 245px;
+    margin: auto;
+  }
+  .kit .btn {
+    margin-top: 9px;
+    min-height: 38px;
+  }
+  #hit-copy {
+    font-size: 13px;
+  }
+  #kit-tip {
+    font-size: 12px;
+    margin: 5px 0 10px;
+  }
+  #hit-options {
+    margin: 8px 0;
+  }
+  .kit-credit {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+  .kit-edit h3 {
+    font-size: 17px;
+  }
+  .kit-edit button:not(.primary, .term) {
+    font-size: 12px;
+  }
+}
+@media (max-width: 500px) {
+  #simulador .intro .actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto 1fr 1fr;
+  }
+  #simulador .intro .player {
+    grid-column: 1 / -1;
+  }
+  #play {
+    flex: 1;
+  }
+  #simulador .intro .player [data-action='audio'] {
+    min-width: 44px;
+  }
+}

@@ -87,7 +87,7 @@ const glossary = (() => {
     ],
     [
       'Campana',
-      'Forma de la curva que aparece al subir o bajar un punto. El cambio es mayor en el centro y se va reduciendo hacia los lados.',
+      'En la batería es la parte elevada del centro de un plato. En el ecualizador describe una curva que cambia más en el centro y menos hacia los lados.',
     ],
     [
       'Shelving',
@@ -569,6 +569,27 @@ const glossary = (() => {
     [
       'Bombo',
       'Es el tambor grande de la batería que se toca con un pedal. Suele marcar un golpe grave y profundo.',
+    ],
+    [
+      'Caja|redoblante',
+      'Tambor con una hilera de hilos metálicos tensados debajo. Al golpearlo, esos hilos vibran y producen el chasquido característico.',
+    ],
+    ['Parche', 'Superficie tensa del tambor que vibra cuando la golpeás.'],
+    ['Baqueta', 'Palillo que usás para tocar los tambores y los platos.'],
+    [
+      'Rimshot',
+      'Golpe que toca el borde rígido de la caja y el parche al mismo tiempo. Suena más penetrante que un golpe al centro.',
+    ],
+    ['Crash', 'Plato que produce un estallido brillante. Se suele usar para marcar un cambio de parte.'],
+    ['Ride', 'Plato grande en el que se puede marcar el pulso con golpes definidos mientras sigue vibrando.'],
+    ['Sizzle', 'Zumbido metálico que se suma a un plato cuando vibran remaches o una cadena sobre él.'],
+    [
+      'Stack',
+      'Dos o más platos puestos uno encima del otro. Al rozarse, frenan la vibración y producen un golpe corto.',
+    ],
+    [
+      'China',
+      'Plato con el borde curvado hacia afuera. Tiene un sonido áspero que se usa para marcar acentos.',
     ],
     [
       'Tom|toms',

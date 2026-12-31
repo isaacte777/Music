@@ -395,10 +395,15 @@ const showNumber = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const plus = (n) => (n > 0 ? '+' : '') + showNumber(n);
 const levelText = (n) => (n <= -80 ? '−∞ dB' : plus(n) + ' dB');
 
-function describeEQ(profile, c, point, control) {
+function describeEQ(profile, c, point, control, id) {
   const [hz, g, q] = c.bands[point];
+  const tom = id === 12 || id === 13;
   if (!point) {
-    const [lo, hi, target] = cutsBySource[profile];
+    const [lo, hi, target] = tom
+      ? id === 12
+        ? [40, 65, 'la nota del tom']
+        : [25, 40, 'el grave del tom de piso']
+      : cutsBySource[profile];
     if (!c.hpf)
       return [
         'HPF apagado. Mover el corte todavía no cambia el sonido.',
@@ -419,7 +424,15 @@ function describeEQ(profile, c, point, control) {
       'Escuchá ' + target + '. Si pierde fuerza, bajá el corte unos 10 Hz.',
     ];
   }
-  const [, boost, cut, listen] = listeningProfiles[profile].find(([upper]) => hz < upper);
+  const [, boost, cut, listen] =
+    tom && hz >= 40 && hz < 120
+      ? [
+          120,
+          'La nota grave del tom gana peso y puede competir con el bombo.',
+          'La nota del tom pierde peso. Un corte grande puede dejar solo la baqueta.',
+          'Escuchá el final del golpe junto al bombo.',
+        ]
+      : listeningProfiles[profile].find(([upper]) => hz < upper);
   if (!c.eq)
     return [
       'El EQ está apagado. El punto se mueve, pero el ajuste no se escucha.',
@@ -633,7 +646,7 @@ function describeControl(state) {
     case 'freq':
     case 'gain':
     case 'q':
-      result = describeEQ(profile, c, point, k);
+      result = describeEQ(profile, c, point, k, id);
       if (before && point && c.eq) {
         const [hz, g] = c.bands[point];
         if (before[0] === hz && Math.abs(g) < Math.abs(before[1]) && g * before[1] > 0) {

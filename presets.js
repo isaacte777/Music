@@ -9,6 +9,10 @@ const presets = {
   'Guitarra eléctrica': { Definida: [80, 150, 300, 1800, 6500, 0, -2, 3, -2] },
   Bombo: { Potente: [30, 65, 300, 3500, 9000, 4, -5, 3, -2] },
   Caja: { Pegada: [90, 180, 600, 3500, 9000, 3, -3, 3, 2] },
+  'Toms agudos': { Redondos: [50, 95, 400, 3200, 8000, 2, -2, 2, 0] },
+  'Toms graves': { Profundos: [30, 60, 300, 2800, 7500, 1, -2, 2, 0] },
+  'Hi-hat': { Suave: [220, 400, 1200, 5000, 10000, -1, 0, -2, 1] },
+  'Crash y ride': { Natural: [160, 350, 1000, 4200, 10500, -1, 0, -1, 1] },
   Teclado: { Natural: [50, 120, 300, 2500, 9000, 0, -2, 1, 1] },
 };
 const problems = {
@@ -47,6 +51,26 @@ const problems = {
     ['Falta cuerpo', 1, 180, 3],
     ['Cartón', 2, 600, -3],
     ['Falta ataque', 3, 3500, 3],
+  ],
+  'Toms agudos': [
+    ['Falta cuerpo', 1, 95, 2],
+    ['Suena a cartón', 2, 400, -2],
+    ['No se entiende el golpe', 3, 3200, 2],
+  ],
+  'Toms graves': [
+    ['Falta profundidad', 1, 60, 2],
+    ['Retumba demasiado', 1, 65, -2],
+    ['Falta ataque', 3, 2800, 2],
+  ],
+  'Hi-hat': [
+    ['Suena punzante', 3, 5000, -2],
+    ['Falta brillo', 4, 10000, 2],
+    ['Se cuelan graves', 0, 220, 0],
+  ],
+  'Crash y ride': [
+    ['Golpe agresivo', 3, 4200, -2],
+    ['Cola apagada', 4, 10500, 2],
+    ['Sobra sonido metálico', 2, 1100, -2],
   ],
   Teclado: [
     ['Compite con bajo', 1, 100, -3],
