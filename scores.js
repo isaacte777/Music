@@ -60,7 +60,7 @@ const scoreStudio = (() => {
  <div id="sc-welcome">
  <button id="sc-drop" class="sc-panel"><span>${icon('score')}</span><b>Cargar partitura en PDF</b><small>Arrastrá el archivo acá o tocá para buscarlo</small><span class="sc-primary">Elegir PDF</span><small>Hasta 32 MB · El archivo se lee en tu dispositivo</small></button>
  <div class="sc-panel sc-help"><h2>Cómo empezar</h2>
- <div><b>1</b><p><strong>Elegí una parte</strong>Usá una tablatura con ritmo, un cifrado o una grilla de batería en texto.</p></div>
+ <div><b>1</b><p><strong>Elegí una parte</strong>Usá una tablatura con ritmo, un cifrado o una partitura de batería de Songsterr.</p></div>
  <div><b>2</b><p><strong>Revisá el instrumento y el tempo</strong>Si el PDF indica la velocidad, el metrónomo se ajusta al leerla.</p></div>
  <div><b>3</b><p><strong>Sumá las demás pistas</strong>Cargá cada parte desde el mismo primer compás, incluidos los silencios.</p></div>
  </div></div>
@@ -106,9 +106,10 @@ const scoreStudio = (() => {
  <details id="sc-formats" class="sc-panel"><summary>Formatos compatibles y guía de lectura</summary>
  <p><strong>Tablatura rítmica.</strong> PDF digital con líneas y trastes vectoriales de Songsterr, como los de bajo de cuatro cuerdas. Cada línea es una cuerda y el número indica dónde apretar. El 0 es la cuerda al aire, los paréntesis alargan la nota anterior y la X indica un golpe apagado. Se leen los compases en orden escrito. La interpretación de los adornos es aproximada.</p>
  <p><strong>Cifrado.</strong> Son acordes escritos con letras o nombres, por ejemplo <code>| Am |</code> o <code>| Lam |</code>. Usá barras para separar compases y espacios para dividirlos en partes iguales. Sin barras, cada acorde dura un compás. El bajo toca la nota base o la indicada después de la diagonal.</p>
+ <p><strong>Batería de Songsterr.</strong> Cargá un PDF digital de la parte de batería. Se reconocen los golpes por el símbolo y su posición en las cinco líneas. Los puntos alineados verticalmente se tocan juntos. La caja, el bombo, los tambores y los platos usan las muestras de la consola.</p>
  <p><strong>Grillas en texto.</strong> Usá líneas de igual largo con guiones para los silencios. Para la batería, escribí una línea por pieza, por ejemplo <code>BD|o---|</code> para el bombo, SD para la caja y HH para el plato de pie. Para tablaturas en texto, empezá cada línea con el nombre de la cuerda seguido de una barra. Cada columna dura lo mismo.</p>
  <p><strong>Tempo y compás.</strong> BPM significa pulsos por minuto. En 4/4 el metrónomo marca cuatro pulsos por compás y resalta el primero. La primera pista fija el compás y el tempo de la mezcla. Las pistas más cortas quedan en silencio cuando terminan.</p>
- <p>Usá PDF digitales de una sola parte. No se leen fotos, escaneos ni pentagramas sin tablatura o cifrado. Revisá las repeticiones, los cambios de tempo o compás y los símbolos especiales en el original. Se guarda la lectura en este navegador, sin el archivo PDF.</p>
+ <p>Usá PDF digitales de una sola parte. No se leen fotos, escaneos ni pentagramas melódicos sin tablatura o cifrado. Revisá las repeticiones, los cambios de tempo o compás y los símbolos especiales en el original. Se guarda la lectura en este navegador, sin el archivo PDF.</p>
  </details>`;
     q('drop').onclick = q('more').onclick = () => q('file').click();
     q('file').onchange = (e) => {
@@ -223,7 +224,11 @@ const scoreStudio = (() => {
     const warnings = [];
     if (project.tracks.length) warnings.push('Esta pista seguirá el tempo y el compás de la mezcla.');
     else if (!meter || !bpm) warnings.push('Revisá los valores sugeridos antes de agregar la pista.');
-    if (rows.length) warnings.push('Los deslizamientos y otros adornos pueden sonar distintos al original.');
+    if (pending.percussion) {
+      if (project.tracks.some((t) => t.solo))
+        warnings.push('Desactivá Solo en las otras pistas para escuchar también la batería.');
+    } else if (rows.length)
+      warnings.push('Los deslizamientos y otros adornos pueden sonar distintos al original.');
     else if (tabs.length) warnings.push('Se asigna el mismo tiempo a cada columna.');
     else
       warnings.push(
@@ -234,6 +239,8 @@ const scoreStudio = (() => {
         throw Error('El compás del PDF es distinto al de la mezcla. Usá partes con el mismo compás.');
       const t = scoreReader.build(pending, q('instrument').value, q('meter').value);
       info.push(quantity(t.bars.length));
+      if (pending.percussion)
+        info.push(t.bars.reduce((sum, b) => sum + b.events.length, 0).toLocaleString('es-PY') + ' golpes');
       if (t.tuning) info.push(t.tuning.map(scoreReader.name).join(' – '));
       if (t.issues.length)
         warnings.push('Lectura incompleta. Revisá los compases ' + t.issues.slice(0, 15).join(', ') + '.');
@@ -414,9 +421,14 @@ const scoreStudio = (() => {
     Array.from(strip.children).forEach((b, j) => (b.onclick = () => seek(left + j + 1)));
     const drum = t.instrument === 'drums';
     const chart = q('chart');
+    chart.classList.toggle('sc-kit', drum);
     const rows = t.tuning?.map(scoreReader.name) || [
       ...new Set(events.map((e) => (drum ? e.label : 'Nota'))),
     ];
+    if (drum)
+      rows.sort(
+        (a, b) => events.find((e) => e.label === b).notes[0] - events.find((e) => e.label === a).notes[0],
+      );
     if (!rows.length) rows.push('–');
     chart.style.setProperty('--beats', +project.meter.split('/')[0]);
     chart.innerHTML =
@@ -453,29 +465,31 @@ const scoreStudio = (() => {
             ? ' · La pista entra en el compás ' + (1 + t.bars.findIndex((b) => b.events.length))
             : '')
         : 'La pista terminó. Las demás siguen sonando.'
-      : (drum ? 'Golpes' : t.tuning ? 'Notas por orden' : 'Lectura') +
-        ' · ' +
-        events
-          .map((e) =>
-            drum
-              ? e.label
-              : e.ghost
+      : drum
+        ? rows.map((label) => label + ' × ' + events.filter((e) => e.label === label).length).join('  ·  ')
+        : (t.tuning ? 'Notas por orden' : 'Lectura') +
+          ' · ' +
+          events
+            .map((e) =>
+              e.ghost
                 ? 'Apagada'
                 : (e.tie ? '↝ ' : e.slideIn ? '↗ ' : '') +
                   e.notes.map(scoreReader.name).join('+') +
                   (e.slideTo ? (e.slideTo > e.notes[0] ? ' ↗' : ' ↘') : e.slideOut ? ' ↘' : ''),
-          )
-          .join('   ');
+            )
+            .join('   ');
     q('report').textContent =
       t.kind +
       ' · ' +
       (t.issues.length
         ? 'Revisá los compases ' + t.issues.slice(0, 15).join(', ')
-        : t.kind === 'Cifrado'
-          ? 'Duraciones estimadas según las barras.'
-          : t.tuning
-            ? 'Los números indican los trastes. Los paréntesis mantienen la nota anterior.'
-            : 'Cada columna ocupa el mismo tiempo.');
+        : drum
+          ? 'Los puntos en la misma columna suenan juntos.'
+          : t.kind === 'Cifrado'
+            ? 'Duraciones estimadas según las barras.'
+            : t.tuning
+              ? 'Los números indican los trastes. Los paréntesis mantienen la nota anterior.'
+              : 'Cada columna ocupa el mismo tiempo.');
   }
   function update() {
     const i = barIndex(),

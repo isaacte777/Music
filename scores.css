@@ -487,3 +487,40 @@
     height: 7px;
   }
 }
+
+#sc-chart.sc-kit {
+  margin-left: 105px;
+}
+.sc-kit .sc-line small {
+  white-space: nowrap;
+}
+.sc-kit .sc-line b {
+  box-shadow: none;
+  background: transparent;
+}
+.sc-kit .sc-line span {
+  min-width: 16px;
+  line-height: 16px;
+  border: 0;
+  transform: translateX(-50%);
+  color: var(--muted);
+}
+.sc-kit .sc-line .on span {
+  background: var(--blue);
+  color: var(--card);
+}
+@media (max-width: 540px) {
+  #sc-chart.sc-kit {
+    margin-left: 86px;
+    margin-right: 0;
+  }
+  #partituras .sc-kit .sc-line small {
+    font-size: 10px;
+    right: calc(100% + 9px);
+  }
+  .sc-kit .sc-line span {
+    min-width: 10px;
+    line-height: 12px;
+    padding: 0;
+  }
+}

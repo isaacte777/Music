@@ -103,33 +103,113 @@ const scoreReader = (() => {
             last = p.r;
           }
         }
-      } else if (row && op === pdfjsLib.OPS.fill && box[1] >= -10 && box[3] <= (row.count - 1) * 12 + 33) {
+      } else if (
+        row &&
+        op === pdfjsLib.OPS.fill &&
+        box[1] >= (row.count === 5 ? -30 : -10) &&
+        box[3] <= (row.count - 1) * 12 + (row.count === 5 ? 48 : 33)
+      ) {
         for (const p of shapes(a)) row.marks.push(p);
       }
     }
     return rows;
   }
-  function readSystem(row, tuning, size, page, bars, issues) {
-    const { marks, gaps } = row,
+  // Songsterr draws an extra stem below the staff for duration. A shared
+  // stem means simultaneous hits, including heads offset to the left.
+  function rhythm(row, percussion = false) {
+    const { marks } = row,
       bottom = (row.count - 1) * 12;
-    const stems = marks.filter((d) => d.s === 'ML' && !d.w && d.b === bottom + 32);
     const flags = marks.filter((d) => d.s === 'MLLLLZ' && d.h === 2 && d.t >= bottom + 15);
-    const pauses = marks.filter((d) => rests[d.s] || (d.s === 'MLLLLZ' && d.w === 12 && d.h === 6));
+    const dots = percussion ? marks.filter((d) => d.s === 'MCCCCZ' && d.w === 4) : [];
+    const beats = marks
+      .filter((d) => d.s === 'ML' && !d.w && d.b === bottom + 32)
+      .map((stem) => {
+        const beams = flags.filter((b) => b.w > 2 && stem.x >= b.l && stem.x <= b.r).length;
+        const dot = percussion
+          ? dots.some((d) => Math.abs(d.x - stem.x - 15) < 1)
+          : flags.some((b) => b.w === 2 && b.l === stem.x + 4);
+        return { x: stem.x, len: (stem.h === 9 ? 8 : 4 / 2 ** beams) * (dot ? 1.5 : 1), heads: [] };
+      });
+    for (const p of marks) {
+      if (rests[p.s] || (p.s === 'MLLLLZ' && p.w === 12 && p.h === 6))
+        beats.push({ x: p.x, len: rests[p.s] || 8, rest: true });
+    }
+    return beats.sort((a, b) => a.x - b.x);
+  }
+  function drumHead(d) {
+    const line = Math.round(d.y / 6) * 6;
+    if (d.s === 'MCCCCZ' && Math.abs(d.w - 12) < 0.2 && Math.abs(d.h - 9.8) < 0.3)
+      return { 6: 6, 12: 6, 18: 2, 24: 7, 30: 8, 36: 9, 42: 0 }[line] ?? -1;
+    if (d.s === 'MLLLLLLLLLLLLZ' && d.w >= 9 && d.w <= 13 && d.h >= 8 && d.h <= 12)
+      return { [-12]: 14, [-6]: 10, 0: 15, 54: 13 }[line] ?? -1;
+    if (d.s === 'MCCCCCZ' && line === -6 && Math.abs(d.w - 13.4) < 0.3) return 12;
+  }
+  const kit = {
+    0: 'Bombo',
+    2: 'Caja',
+    6: 'Tom agudo',
+    7: 'Tom medio',
+    8: 'Tom grave',
+    9: 'Tom de piso',
+    10: 'Hi-hat',
+    12: 'Hi-hat abierto',
+    13: 'Pedal',
+    14: 'Crash',
+    15: 'Ride',
+  };
+  function readDrums(row, size, bars, issues) {
+    const beats = rhythm(row, true);
+    const heads = row.marks.map((d) => ({ x: d.x, n: drumHead(d) })).filter((d) => d.n !== undefined);
+    // Tuplet brackets have two short vertical ends underneath the beams.
+    const brackets = row.marks
+      .filter((d) => d.s === 'ML' && !d.w && d.t === 85 && d.b === 91)
+      .sort((a, b) => a.x - b.x);
+    for (let i = 1; i < brackets.length; i += 2) {
+      const group = beats.filter((b) => b.x >= brackets[i - 1].x && b.x <= brackets[i].x);
+      if (group.length === 3) for (const beat of group) beat.len *= 2 / 3;
+    }
+    for (let i = 1; i < row.bars.length; i++) {
+      const inside = (d) => d.x >= row.bars[i - 1] && d.x < row.bars[i];
+      const slots = beats.filter(inside),
+        events = [];
+      let failed = false,
+        at = 0;
+      const notes = heads.filter(inside);
+      // Whole notes have no stem, including stacked notes in adjacent spaces.
+      const whole = slots.length === 0 && notes.length > 0;
+      if (whole) slots.push({ x: notes[0].x, len: size, heads: [] });
+      for (const h of notes) {
+        const slot = slots.find((b) => !b.rest && Math.abs(b.x - h.x) < (whole ? 12 : 6));
+        if (!slot || h.n < 0 || slot.heads.includes(h.n)) {
+          failed = true;
+          continue;
+        }
+        slot.heads.push(h.n);
+      }
+      for (const b of slots) {
+        if (!b.rest) {
+          if (!b.heads.length) failed = true;
+          for (const n of b.heads) events.push({ at, len: b.len, notes: [n], label: kit[n] });
+        }
+        at += b.len;
+        if (Math.abs(at - Math.round(at)) < 1e-6) at = Math.round(at);
+      }
+      if (failed || (at && at !== size)) issues.push(bars.length + 1);
+      bars.push({ page: row.page, events: events.filter((e) => e.at < size) });
+    }
+  }
+  function readSystem(row, tuning, size, page, bars, issues) {
+    const { marks, gaps } = row;
+    const timing = rhythm(row);
     const slides = marks.filter((d) => d.s === 'MLLLLZ' && d.w > 9 && d.w < 9.5 && Math.abs(d.w - d.h) < 0.1);
     const slurs = marks.filter((d) => d.s === 'MCLCLZ' && d.w > 10);
     const glyphs = marks.filter((d) => d.h > 9.7 && d.h < 10.6 && d.w <= 9.5 && d.w >= 4);
     for (let i = 1; i < row.bars.length; i++) {
       const inside = (d) => d.x >= row.bars[i - 1] && d.x < row.bars[i];
-      const beats = [],
+      const beats = timing.filter(inside),
         events = [];
       let failed = false,
         at = 0;
-      for (const stem of stems.filter(inside)) {
-        const beams = flags.filter((b) => b.w > 2 && stem.x >= b.l && stem.x <= b.r).length;
-        const dot = flags.some((b) => b.w === 2 && b.l === stem.x + 4);
-        beats.push({ x: stem.x, len: (stem.h === 9 ? 8 : 4 / 2 ** beams) * (dot ? 1.5 : 1), heads: [] });
-      }
-      for (const p of pauses.filter(inside)) beats.push({ x: p.x, len: rests[p.s] || 8, rest: true });
       for (const gap of gaps.filter(inside)) {
         const match = (d) => d.x > gap.l && d.x < gap.r && Math.abs(d.y - gap.n * 12) < 2;
         const fret = glyphs
@@ -416,8 +496,15 @@ const scoreReader = (() => {
       const labels = first.map((t) => t.str.trim()).filter((s) => /^[A-Ga-g][#b]?$/.test(s));
       const tabs = rows.length ? [] : textTabs(lines);
       const groups = rows.length || tabs.length ? [] : chords(lines);
+      const percussion =
+        rows.length > 0 &&
+        rows.every((r) => r.count === 5) &&
+        (/\b(?:drums?|bater[ií]a|percussion)\b/i.test(text) ||
+          rows.some((r) => !r.gaps.length && r.marks.some((d) => drumHead(d) >= 0)));
       const kind = rows.length
-        ? 'Tablatura rítmica'
+        ? percussion
+          ? 'Partitura de batería'
+          : 'Tablatura rítmica'
         : tabs.length
           ? tabs[0].drum
             ? 'Ritmo de batería'
@@ -425,19 +512,21 @@ const scoreReader = (() => {
           : 'Cifrado';
       if (!rows.length && !tabs.length && !groups.length)
         throw Error(
-          'No encontré una tablatura o un cifrado legible. Los escaneos y los pentagramas tradicionales sin tablatura todavía no se pueden interpretar.',
+          'No encontré una tablatura o un cifrado legible. Probá un PDF digital con tablatura, cifrado o percusión de Songsterr. No se leen escaneos.',
         );
-      const instrument = tabs[0]?.drum
-        ? 'drums'
-        : /piano/i.test(text)
-          ? 'piano'
-          : /bass|bajo/i.test(text) || (rows[0]?.count ?? tabs[0]?.stack.length) <= 5
-            ? 'bass'
-            : rows.length || tabs.length
-              ? 'guitar'
-              : 'piano';
+      const instrument =
+        percussion || tabs[0]?.drum
+          ? 'drums'
+          : /piano/i.test(text)
+            ? 'piano'
+            : /bass|bajo/i.test(text) || (rows[0]?.count ?? tabs[0]?.stack.length) <= 5
+              ? 'bass'
+              : rows.length || tabs.length
+                ? 'guitar'
+                : 'piano';
       return {
         rows,
+        percussion,
         labels,
         groups,
         tabs,
@@ -467,11 +556,13 @@ const scoreReader = (() => {
       size = lengthOf(meter);
     let bars = [],
       tuning;
-    if ((instrument === 'drums') !== !!tabs[0]?.drum)
+    if ((instrument === 'drums') !== !!(data.percussion || tabs[0]?.drum))
       throw Error(
-        'Para batería usá un PDF con líneas de golpes como HH, SD y BD. Para notas o acordes elegí un instrumento melódico.',
+        'Elegí Batería para una partitura de percusión de Songsterr o una grilla de golpes. Para notas o acordes elegí un instrumento melódico.',
       );
-    if (rows.length) {
+    if (data.percussion) {
+      for (const row of rows) readDrums(row, size, bars, issues);
+    } else if (rows.length) {
       tuning = tune(rows[0].count, labels);
       for (const r of rows) {
         if (r.count !== tuning.length)
