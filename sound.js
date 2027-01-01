@@ -37,7 +37,36 @@ const engine = (() => {
     animation;
   const local = new Map();
   let sequence = null;
+  let score = false;
+  // The score scheduler owns its transport. It feeds the same input strips
+  // as the demo and the recorder, never a separate monitor or destination.
+  function setScore(enabled) {
+    if (score === enabled) return;
+    if (score) scoreStudio.pause();
+    halt(true);
+    stopPreview();
+    sequence = null;
+    $('sequence-banner').hidden = true;
+    score = enabled;
+    $('score-banner').hidden = !enabled;
+    cue = null;
+    isolated = false;
+    clearPractice();
+    playerLabel();
+  }
+  function scoreState(running) {
+    if (!score) return;
+    if (!running) {
+      halt(true);
+      return;
+    }
+    sync();
+    playing = true;
+    frame();
+    playerLabel();
+  }
   function setSequence(tracks) {
+    if (score) setScore(false);
     if (sequence === tracks) return;
     halt(true);
     sequence = tracks;
@@ -121,8 +150,10 @@ const engine = (() => {
   function smooth(param, value, time = 0.012) {
     if (targets.get(param) === value) return;
     targets.set(param, value);
-    if (!playing) param.value = value;
-    else param.setTargetAtTime(value, ctx.currentTime, time);
+    if (!playing) {
+      param.cancelScheduledValues(ctx.currentTime);
+      param.value = value;
+    } else param.setTargetAtTime(value, ctx.currentTime, time);
   }
   function apply(strip, c, enabled, listen) {
     smooth(strip.trim.gain, amp(c.trim));
@@ -145,7 +176,7 @@ const engine = (() => {
   }
   function sync() {
     if (!ctx) return;
-    if (playing && (activeHit !== practiceHit || activePick !== pickLine)) {
+    if (playing && !score && (activeHit !== practiceHit || activePick !== pickLine)) {
       const changed = new Set();
       if (activeHit) changed.add(activeHit.id);
       if (practiceHit) changed.add(practiceHit.id);
@@ -192,7 +223,7 @@ const engine = (() => {
     animation = requestAnimationFrame(frame);
   }
   function halt(reset = false) {
-    if (playing) position += Math.max(0, ctx.currentTime - startedAt);
+    if (playing && !score) position += Math.max(0, ctx.currentTime - startedAt);
     if (reset) position = 0;
     playing = false;
     cancelAnimationFrame(animation);
@@ -237,7 +268,8 @@ const engine = (() => {
     previewNode = null;
   }
   async function prepareHit(data, pause = true) {
-    if (playing && pause) halt();
+    if (pause && score) scoreStudio.pause();
+    else if (playing && pause) halt();
     stopPreview();
     if (!ctx) setup();
     const [, buffer] = await Promise.all([ctx.resume(), data.then(decode)]);
@@ -269,13 +301,14 @@ const engine = (() => {
     return decoded;
   }
   async function play() {
+    if (score) return scoreStudio.play();
     if (playing || loading) return;
     loading = true;
     playerLabel();
     try {
       if (!ctx) setup();
       const [, buffers] = await Promise.all([ctx.resume(), sequence ? null : decodeDemo()]);
-      if ($('simulador').hidden) return;
+      if (score || $('simulador').hidden) return;
       demoBuffers = buffers;
       activeHit = practiceHit;
       activePick = pickLine;
@@ -286,6 +319,7 @@ const engine = (() => {
       frame();
     } catch {
       decoded = null;
+      if (score) return;
       halt(true);
       toast('No se pudo iniciar el audio. Volvé a pulsar Reproducir.');
     } finally {
@@ -320,6 +354,12 @@ const engine = (() => {
   }
   return {
     audioContext,
+    setScore,
+    scoreState,
+    input: (id) => strips[id].trim,
+    get score() {
+      return score;
+    },
     decode,
     setSequence,
     get sequence() {
@@ -332,10 +372,10 @@ const engine = (() => {
     makeRepeat,
     sync,
     load,
-    toggle: () => (playing ? halt() : play()),
+    toggle: () => (score ? scoreStudio.toggle() : playing ? halt() : play()),
     filename: (id) => local.get(id)?.name,
     get playing() {
-      return playing;
+      return score ? scoreStudio.playing : playing;
     },
     get loading() {
       return loading;

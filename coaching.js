@@ -399,7 +399,8 @@ function describeEQ(profile, c, point, control, id) {
   const [hz, g, q] = c.bands[point];
   const tom = id === 12 || id === 13;
   const bassNote = id === 3 && practiceHit?.id === 3 ? practiceHit : null;
-  const pick = id === 3 && (bassNote ? bassNote.tech === 1 : pickLine && !engine.filename(3));
+  const pick =
+    id === 3 && !engine.score && (bassNote ? bassNote.tech === 1 : pickLine && !engine.filename(3));
   if (!point) {
     const [lo, hi, target] = tom
       ? id === 12
@@ -852,7 +853,7 @@ function updateCoach(showPreview = false) {
   const k = inDialog ? 'phones' : panel === 'CUE' ? 'cue' : panel === 'ON' ? 'on' : editing;
   const change = comparison?.k === k ? comparison : null;
   const before = change && !change.original ? change.initial : null;
-  const [effect, suggestion, status] = describeControl({
+  let [effect, suggestion, status] = describeControl({
     c: channel(),
     main: channels[16],
     id: selected,
@@ -864,10 +865,22 @@ function updateCoach(showPreview = false) {
     before,
   });
   const [hz, g, q] = band();
+  if (engine.score && k !== 'phones') {
+    status = status || scoreStudio.inputNotice(selected);
+    if (selected === scoreAudio.clickChannel) {
+      if (isBandControl(k)) {
+        effect = 'El clic marca cada pulso y suena más agudo al comienzo del compás.';
+        suggestion =
+          'Probá la banda cerca de 1 kHz para los pulsos y de 1,44 kHz para el acento. Bajá la ganancia si el clic molesta.';
+      } else if (k === 'fader' && cue === null) {
+        suggestion = 'Bajá este canal hasta que puedas seguir el pulso sin tapar los instrumentos.';
+      }
+    }
+  }
   const readout = isBandControl(k)
     ? hz + ' Hz' + (point ? ' · ' + levelText(g) + ' · Q ' + showNumber(q) : ' · HPF')
     : k === 'on' || k === 'cue'
-      ? channel().name
+      ? channelName(selected)
       : formatted(k);
   glossary.setText(box.querySelector('.setting'), readout);
   glossary.setText(box.querySelector('.outcome'), effect);
@@ -904,7 +917,7 @@ function previewCoach(box, setting, effect, tip) {
     'top-side',
     pointerY > innerHeight * 0.53 && (!sideBySide || pointerX > device.right),
   );
-  preview.querySelector('b').textContent = channel().name + ' · ' + setting;
+  preview.querySelector('b').textContent = channelName(selected) + ' · ' + setting;
   preview.querySelector('p').textContent = effect + ' ' + tip;
   preview.hidden = false;
   previewTimer = setTimeout(hidePreview, 4300);

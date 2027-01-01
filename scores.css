@@ -524,3 +524,151 @@
     padding: 0;
   }
 }
+
+/* The same score transport stays active on the console. */
+#score-banner:not([hidden]) {
+  padding: 12px 16px;
+  margin: -6px 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  box-shadow: var(--shade);
+  font-size: 13px;
+}
+.score-bar-main,
+#score-inputs,
+.sc-channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.score-bar-main a,
+#sc-all,
+[data-action='exit-score'],
+#score-inputs [data-action='score-all'] {
+  color: var(--blue);
+  font-weight: 620;
+}
+.score-bar-main a {
+  margin-right: 6px;
+}
+.score-bar-main button {
+  min-height: 30px;
+  padding: 0 4px;
+}
+#score-position,
+#score-clock {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#score-seek {
+  flex: 1;
+  min-width: 100px;
+  margin: 0 6px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+#score-click {
+  padding: 4px 9px;
+  border-radius: 8px;
+  margin: 0 6px;
+  border: 1px solid var(--line);
+}
+#score-inputs {
+  margin-top: 9px;
+  gap: 6px;
+}
+#score-inputs button,
+.sc-channels button {
+  border: 1px solid var(--line);
+  font-size: 12px;
+  min-height: 30px;
+  font-weight: 580;
+  border-radius: 8px;
+  padding: 4px 9px;
+  gap: 6px;
+}
+#score-inputs i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--strip-color);
+}
+#score-inputs [aria-pressed='true'],
+#score-click[aria-pressed='true'],
+#score-inputs button:hover,
+.sc-channels button:hover {
+  border-color: var(--blue);
+  background: var(--soft);
+  color: var(--blue);
+}
+.sc-channels {
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.sc-channels button {
+  color: var(--blue);
+  background: var(--soft);
+}
+#sc-notice {
+  margin-top: 12px;
+  font-size: 13px;
+}
+@media (max-width: 880px) {
+  #score-seek {
+    order: 1;
+    flex-basis: 100%;
+    margin: 4px 0;
+  }
+  #score-clock {
+    margin-left: auto;
+  }
+  #score-banner:not([hidden]) {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 665px) {
+  .score-bar-main {
+    gap: 4px;
+    font-size: 12px;
+    justify-content: space-between;
+  }
+  #score-inputs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  #score-inputs button {
+    flex-shrink: 0;
+  }
+  #score-clock {
+    margin-left: 0;
+  }
+  #score-seek {
+    order: 0;
+    flex-basis: 100%;
+  }
+  #score-click {
+    font-size: 11px;
+    gap: 4px;
+    margin: 0;
+  }
+  #score-position {
+    font-size: 12px;
+  }
+  .score-bar-main a {
+    margin-right: auto;
+  }
+  .score-bar-main button {
+    padding: 0 2px;
+  }
+}
+@media (max-width: 370px) {
+  #score-clock {
+    font-size: 11px;
+  }
+  #score-click svg {
+    display: none;
+  }
+}

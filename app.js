@@ -130,7 +130,7 @@ function toBands(a) {
   return a.slice(0, 5).map((f, i) => [f, i ? a[i + 4] : 0, 1]);
 }
 function init() {
-  engine.setSequence(null);
+  if (!engine.score) engine.setSequence(null);
   pickLine = null;
   clearPractice();
   comparison = null;
@@ -176,17 +176,78 @@ function toast(message) {
   clearTimeout(timer);
   timer = setTimeout(() => ($('toast').textContent = ''), 3400);
 }
+function channelName(id) {
+  return engine.score && id === scoreAudio.clickChannel ? 'Metrónomo' : channels[id].name;
+}
+function connectScore(id) {
+  const linked = engine.score;
+  if (id === undefined) {
+    if (linked) {
+      engine.setScore(false);
+      render();
+    }
+    return;
+  }
+  engine.setScore(true);
+  if (
+    !linked ||
+    (selected !== 16 && selected !== scoreAudio.clickChannel && !scoreStudio.channelIds().includes(selected))
+  )
+    jumpTo(id);
+  else updateScoreInputs();
+}
+function updateScoreInputs() {
+  const ids = scoreStudio.channelIds();
+  const buttons = [...ids, scoreAudio.clickChannel, 16]
+    .map(
+      (i) =>
+        `<button data-action="score-strip" data-i="${i}" aria-pressed="${i === selected}" style="--strip-color:${color(i)}"><i></i>${i === 16 ? 'MAIN' : i + 1 + ' · ' + channelName(i)}</button>`,
+    )
+    .join('');
+  const filtered = isolated || cue !== null;
+  const all = $('sc-all');
+  if (all) all.hidden = !filtered;
+  const bar = $('score-inputs');
+  const html =
+    buttons + (filtered || scoreStudio.filtered ? '<button data-action="score-all">Oír todas</button>' : '');
+  if (bar.innerHTML !== html) {
+    const scroll = bar.scrollLeft;
+    bar.innerHTML = html;
+    bar.scrollLeft = scroll;
+  }
+}
+function scoreTracksDialog() {
+  const ids = [...scoreStudio.channelIds(), scoreAudio.clickChannel];
+  modal(
+    'Pistas de la partitura',
+    '<p>Escuchá un canal solo o volvé a la mezcla. El volumen de cada pista en Partituras se aplica antes de entrar a la consola.</p><div class="track-list">' +
+      ids
+        .map(
+          (
+            id,
+          ) => `<button data-action="score-audition" data-i="${id}" class="${selected === id ? 'picked' : ''}">
+      <i class="dot" style="--color:${color(id)}"></i><small>${String(id + 1).padStart(2, '0')}</small>
+      <span>${channelName(id)}</span>${icon('play')}</button>`,
+        )
+        .join('') +
+      '</div>' +
+      button('score-all', 'Escuchar la mezcla completa', 'btn primary'),
+  );
+}
 function playerLabel() {
+  if (engine.score) updateScoreInputs();
   const listening = cue !== null || isolated;
   const target = listening
-    ? channel().name
-    : engine.sequence
-      ? 'secuencia'
-      : practiceGroup === 'rhythm'
-        ? 'bajo + batería'
-        : practiceGroup
-          ? 'batería'
-          : 'mezcla';
+    ? channelName(selected)
+    : engine.score
+      ? 'partitura'
+      : engine.sequence
+        ? 'secuencia'
+        : practiceGroup === 'rhythm'
+          ? 'bajo + batería'
+          : practiceGroup
+            ? 'batería'
+            : 'mezcla';
   const kitPlay = $('kit-play');
   if (kitPlay) {
     kitPlay.innerHTML = icon(engine.playing ? 'pause' : 'play');
@@ -197,7 +258,9 @@ function playerLabel() {
   $('play').innerHTML = engine.loading
     ? 'Cargando…'
     : engine.playing
-      ? icon('pause') + 'Pausar' + (listening || practiceGroup || engine.sequence ? ' · ' + target : '')
+      ? icon('pause') +
+        'Pausar' +
+        (listening || practiceGroup || engine.sequence || engine.score ? ' · ' + target : '')
       : icon('play') + 'Oír ' + target;
   const solo = $('solo');
   if (solo) {
@@ -207,15 +270,17 @@ function playerLabel() {
   $('console')
     .querySelectorAll('.lcdlabels [data-i]')
     .forEach((el) => {
+      const id = Number(el.dataset.i);
       el.classList.toggle(
         'dimmed',
-        Number(el.dataset.i) !== 16 &&
-          (cue !== null ? cue !== Number(el.dataset.i) : !audible(Number(el.dataset.i))),
+        id !== 16 &&
+          ((engine.score && !!scoreStudio.inputNotice(id)) || (cue !== null ? cue !== id : !audible(id))),
       );
     });
 }
 
 function tracksDialog() {
+  if (engine.score) return scoreTracksDialog();
   modal(
     'Pistas de la demo',
     '<p>Elegí un sonido para escucharlo solo y abrir su ecualizador. Las voces son vocalizaciones sin letra.</p>' +
@@ -299,8 +364,8 @@ function strip(i, k) {
   if (i === null) return '<div class="strip"></div>';
   const c = channels[i];
   return `<div class="strip">
-    ${['SEL', 'CUE', 'ON'].map((v, j) => `<button class="key ${[selected === i ? 'green' : '', cue === i ? 'red' : '', c.on ? 'gold' : ''][j]}" data-action="${v}" data-i="${i}" title="${v} · ${c.name}" aria-label="${v} ${c.name}" aria-pressed="${[selected === i, cue === i, c.on][j]}">${v}</button>`).join('')}
-    <div class="rail" data-rail="${i}" tabindex="0" role="slider" aria-label="Fader ${c.name}" aria-valuemin="-80" aria-valuemax="10" aria-valuenow="${c.fader}" style="--pos:${convert(c.fader)}%">${ticks}<div class="cap"></div></div>
+    ${['SEL', 'CUE', 'ON'].map((v, j) => `<button class="key ${[selected === i ? 'green' : '', cue === i ? 'red' : '', c.on ? 'gold' : ''][j]}" data-action="${v}" data-i="${i}" title="${v} · ${channelName(i)}" aria-label="${v} ${channelName(i)}" aria-pressed="${[selected === i, cue === i, c.on][j]}">${v}</button>`).join('')}
+    <div class="rail" data-rail="${i}" tabindex="0" role="slider" aria-label="Fader ${channelName(i)}" aria-valuemin="-80" aria-valuemax="10" aria-valuenow="${c.fader}" style="--pos:${convert(c.fader)}%">${ticks}<div class="cap"></div></div>
     <button class="number" data-action="fader" data-i="${i}">${k === 8 ? 'MAIN' : k + 1}</button></div>`;
 }
 function dyn(n) {
@@ -342,7 +407,7 @@ function screen() {
     <div class="screenbar">
     <button data-action="scene"><strong>A01</strong> &nbsp; ${sceneName}</button>
     <div class="bankmeters">${list(24, (i) => `<i style="height:${45 + ((i * 83) % 55)}%"></i>`)}</div>
-    <button data-action="input">${label(selected)} · ${c.name}</button>
+    <button data-action="input">${label(selected)} · ${channelName(selected)}</button>
     <button data-action="phones" aria-label="Monitor">${icon('phones')}</button>
     <button data-action="setup" aria-label="Configuración">${icon('setup')}</button>
     <button data-action="home" aria-label="Inicio">${icon('home')}</button></div>
@@ -356,7 +421,7 @@ function screen() {
      <div class="sendbox">${list(8, (i) => `<button class="${i < 6 ? '' : 'fx'}" data-action="send" data-i="${i}">${i < 6 ? 'MIX ' + (i + 1) : 'FX ' + (i - 5)}<i style="--amount:${100 - convert(c.sends[i])}%"></i></button>`)}</div>
      <button class="vu" data-action="meter">STEREO<div class="meter"><i style="clip-path:inset(15% 0 0)"></i><small>${[0, 6, 12, 18, 24, 30, 40, 50, 60].map((v) => '<span>' + v + '</span>').join('')}</small><i style="clip-path:inset(22% 0 0)"></i></div>L &nbsp; R</button>
     </div>
-    <div class="lcdlabels">${visible.map((i) => (i === null ? '<div></div>' : `<button data-action="channel" data-i="${i}" class="${i === selected ? 'selected' : ''}" style="--color:${color(i)};--level:${channels[i].on ? 51 - convert(channels[i].fader) * 0.46 : 0}%">${i < 16 ? label(i) : i === 16 ? 'ST L/R' : 'OUT'}<span data-level="${i}">${db(channels[i].fader)}</span><b>${channels[i].name}</b></button>`)).join('')}</div>
+    <div class="lcdlabels">${visible.map((i) => (i === null ? '<div></div>' : `<button data-action="channel" data-i="${i}" class="${i === selected ? 'selected' : ''}" style="--color:${color(i)};--level:${channels[i].on ? 51 - convert(channels[i].fader) * 0.46 : 0}%">${i < 16 ? label(i) : i === 16 ? 'ST L/R' : 'OUT'}<span data-level="${i}">${db(channels[i].fader)}</span><b>${channelName(i)}</b></button>`)).join('')}</div>
    </div></div>
    <div class="strips">${visible.map(strip).join('')}</div>`;
 }
@@ -723,9 +788,9 @@ function renderGuide() {
     sw && !((isEQ && !supported) || (panel === 'gate' && selected >= 16) || (panel === 'comp' && !supported));
   $('guide').innerHTML =
     `<div class="row"><h2>${title}</h2>${canSwitch ? toggle(sw, sw === 'cue' ? cue === selected : c[sw], isEQ && !point ? 'Filtro HPF' : title) : ''}</div>
- <div class="track-line"><button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${c.name}${icon('down')}</button>
+ <div class="track-line"><button class="channel" data-action="channels" title="Elegir canal"><i class="dot" style="--color:${color(selected)}"></i>${label(selected)} · ${channelName(selected)}${icon('down')}</button>
  ${selected < 16 ? '<button id="solo" data-action="solo"></button>' : ''}</div>
- ${engine.sequence ? sequencer.toolbar() : selected === 3 ? bassToolbar() : drumToolbar()}
+ ${engine.score ? '' : engine.sequence ? sequencer.toolbar() : selected === 3 ? bassToolbar() : drumToolbar()}
  ${selected > 16 ? '<p class="simulation-note">Bus de práctica visual. El audio se mezcla en CH 1–16 y MAIN.</p>' : ''}${details}`;
   playerLabel();
   glossary.mark($('guide'));
@@ -819,7 +884,7 @@ function run(action, el) {
           ? '<h3>' +
             label(selected) +
             ' · ' +
-            c.name +
+            channelName(selected) +
             '</h3><p>Dejá las cuatro bandas en 0 dB y apagá el filtro HPF. Se conservan los demás ajustes.</p>' +
             button('flat', 'Dejar EQ plana', 'btn reset-eq')
           : '') +
@@ -852,6 +917,28 @@ function run(action, el) {
       $('dialog').close();
       location.hash = 'secuencias';
       return;
+    case 'score-strip':
+      return jumpTo(i);
+    case 'score-audition':
+      $('dialog').close();
+      cue = null;
+      isolated = true;
+      jumpTo(i);
+      return engine.play();
+    case 'score-all': {
+      const start = $('dialog').open;
+      if (start) $('dialog').close();
+      isolated = false;
+      cue = null;
+      scoreStudio.allTracks();
+      render();
+      if (start) engine.play();
+      return;
+    }
+    case 'exit-score':
+      engine.setScore(false);
+      render();
+      return;
     case 'exit-sequence': {
       const playing = engine.playing;
       engine.setSequence(null);
@@ -863,6 +950,7 @@ function run(action, el) {
       return;
     }
     case 'bass':
+      if (engine.score && scoreStudio.channelIds().includes(3)) return jumpTo(3);
       return openBass();
     case 'bass-note':
       return playNote(i);
@@ -878,6 +966,10 @@ function run(action, el) {
     case 'bass-range':
       return setBassRange(i);
     case 'drums':
+      if (engine.score) {
+        const input = scoreStudio.channelIds().find((id) => drumChannels.includes(id));
+        if (input !== undefined) return jumpTo(input);
+      }
       return openDrums();
     case 'drum-group':
       return playDrums();
@@ -907,6 +999,18 @@ function run(action, el) {
       if (!engine.playing) engine.play();
       return;
     case 'audio':
+      if (engine.score) {
+        modal(
+          'Audio de Partituras',
+          '<p id="source">La partitura pasa por los canales señalados y por MAIN. El metrónomo se controla en CH 1. Para cambiar de archivo, volvé a Partituras.</p><div class="params">' +
+            slider('phones') +
+            '</div>' +
+            coachMarkup() +
+            button('tracks', 'Pistas de la partitura', 'btn primary'),
+        );
+        updateCoach();
+        return;
+      }
       modal(
         'Fuente de audio',
         '<p id="source"></p><p>Las 16 pistas se repiten juntas cada 10 segundos. Podés reemplazar una pista con un archivo de tu dispositivo. Cada archivo local se repite según su duración y se conserva solo en esta pestaña.</p><div class="params">' +
@@ -940,7 +1044,7 @@ function run(action, el) {
           channels
             .map(
               (a, j) =>
-                `<option value="${j}" ${j === selected ? 'selected' : ''}>${label(j)} · ${a.name}</option>`,
+                `<option value="${j}" ${j === selected ? 'selected' : ''}>${label(j)} · ${channelName(j)}</option>`,
             )
             .join('') +
           '</select>' +
@@ -1179,12 +1283,14 @@ function route() {
     ? location.hash.slice(1)
     : 'simulador';
   if (target !== 'secuencias') sequencer.leave();
-  if (target !== 'partituras') scoreStudio.leave();
+
   document.querySelectorAll('main>section').forEach((el) => (el.hidden = el.id !== target));
   document.querySelectorAll('nav a').forEach((el) => el.classList.toggle('active', el.hash === '#' + target));
   window.scrollTo(0, 0);
-  if (target === 'simulador') drawGraph();
-  else if (engine.playing) engine.toggle();
+  if (target === 'simulador') {
+    drawGraph();
+    if (engine.score) updateCoach();
+  } else if (engine.playing && !(target === 'partituras' && engine.score)) engine.toggle();
   if (target === 'secuencias') sequencer.mount();
   if (target === 'partituras') scoreStudio.mount();
   if (location.hash === '#bateria') openDrums();

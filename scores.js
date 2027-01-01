@@ -55,7 +55,8 @@ const scoreStudio = (() => {
     } catch {}
     host.innerHTML = `<div class="intro">
  <div><h1>Partituras</h1><p>Armá una canción con un PDF por instrumento. Todas las pistas siguen el mismo pulso.</p></div>
- <button class="sc-primary" id="sc-more">${icon('score')} Agregar PDF</button></div>
+ <div class="sc-flex"><button class="btn" id="sc-more">${icon('score')} Agregar PDF</button>
+ <button class="sc-primary" id="sc-console">${icon('mix')} Mezclar en DM3</button></div></div>
  <input id="sc-file" type="file" hidden accept=".pdf,application/pdf">
  <div id="sc-welcome">
  <button id="sc-drop" class="sc-panel"><span>${icon('score')}</span><b>Cargar partitura en PDF</b><small>Arrastrá el archivo acá o tocá para buscarlo</small><span class="sc-primary">Elegir PDF</span><small>Hasta 32 MB · El archivo se lee en tu dispositivo</small></button>
@@ -93,6 +94,7 @@ const scoreStudio = (() => {
  <span class="sc-loop"><button class="btn" id="sc-loop">${icon('reset')} Repetir</button>
  <label class="sc-inline">Del <input id="sc-from" type="number" min="1"></label>
  <label class="sc-inline">al <input id="sc-to" type="number" min="1"></label></span></div></div>
+ <div class="sc-flex" id="sc-notice"><p id="sc-routing"></p><button data-action="score-all" id="sc-all" hidden>Quitar escucha individual</button></div>
  <div id="sc-layout">
  <div class="sc-panel"><div class="sc-flex"><h2>Pistas</h2><small id="sc-saved">Guardado en este navegador</small></div>
  <div id="sc-tracks"></div>
@@ -134,6 +136,10 @@ const scoreStudio = (() => {
     };
     q('instrument').onchange = q('meter').onchange = preview;
     q('add').onclick = add;
+    q('console').onclick = () => openMixer(routes[selected][0]);
+    $('score-back').onclick = () => seek(barIndex());
+    $('score-forward').onclick = () => seek(barIndex() + 2);
+    $('score-click').onclick = () => q('tick').click();
     q('play').onclick = () => (playing ? pause() : play());
     q('stop').onclick = () => {
       pause();
@@ -145,25 +151,26 @@ const scoreStudio = (() => {
       seek(+e.target.value);
       e.target.value = barIndex() + 1;
     };
-    q('seek').oninput = (e) => {
-      const time = +e.target.value;
-      pause();
-      position = time;
-      checkRange();
-      update();
-    };
-    q('seek').onpointerdown = () => {
-      q('seek').resume = playing;
-    };
-    q('seek').onchange = () => {
-      if (q('seek').resume) play();
-      q('seek').resume = false;
-    };
+    for (const slider of [q('seek'), $('score-seek')]) {
+      slider.oninput = () => {
+        const time = +slider.value;
+        slider.resume ||= playing;
+        pause();
+        position = time;
+        checkRange();
+        update();
+      };
+      slider.onchange = () => {
+        if (slider.resume) play();
+        slider.resume = false;
+      };
+    }
     q('bpm').onchange = (e) => {
       const resume = playing;
       pause();
       project.bpm = clamp(Math.round(+e.target.value || project.bpm), 30, 300);
       e.target.value = project.bpm;
+      mix();
       save();
       update();
       if (resume) play();
@@ -278,13 +285,20 @@ const scoreStudio = (() => {
     q('welcome').hidden = !!(pending || project.tracks.length);
     q('more').hidden = !q('welcome').hidden;
     q('import').hidden = !pending;
-    q('project').hidden = !project.tracks.length;
+    q('project').hidden = q('console').hidden = !project.tracks.length;
+    routes = project.tracks.map(scoreAudio.channelsFor);
+    if (!host.hidden) link();
     if (!project.tracks.length) return;
     q('time').textContent = project.meter;
     q('bpm').value = project.bpm;
     q('go').max = q('to').max = q('from').max = count();
     q('total').textContent = 'de ' + count();
-    q('seek').max = size() * count();
+    $('score-seek').max = q('seek').max = size() * count();
+    q('routing').textContent =
+      'Tocá un canal para ajustar el sonido en la DM3. El metrónomo está en CH 1.' +
+      (new Set(routes.flat()).size < routes.flat().length
+        ? ' Las pistas del mismo instrumento comparten los canales de la consola.'
+        : '');
     q('pulses').innerHTML = list(+project.meter.split('/')[0], () => '<i></i>');
     q('tracks').innerHTML = project.tracks
       .map(
@@ -293,6 +307,7 @@ const scoreStudio = (() => {
  <div class="sc-flex"><button class="sc-name" data-choose="${i}">${icon(t.instrument === 'bass' || t.instrument === 'drums' ? t.instrument : 'score')} ${instruments[t.instrument]} <small>${quantity(t.bars.length)}</small></button>
  <button data-delete="${i}" aria-label="Eliminar pista ${i + 1}">${icon('close')}</button></div>
  <small class="sc-file-name"></small>
+ <div class="sc-channels">${routes[i].map((id) => '<button data-strip="' + id + '">' + label(id) + ' · ' + names[id] + '</button>').join('')}</div>
  <div class="sc-flex">
  <button data-solo="${i}">Solo</button>
  <button data-mute="${i}">Silenciar</button>
@@ -306,6 +321,9 @@ const scoreStudio = (() => {
       .forEach((el, i) => {
         const t = project.tracks[i];
         el.querySelector('.sc-file-name').textContent = t.filename;
+        el.querySelectorAll('[data-strip]').forEach(
+          (btn) => (btn.onclick = () => openMixer(+btn.dataset.strip)),
+        );
         el.querySelector('[data-choose]').onclick = () => {
           selected = i;
           render();
@@ -353,6 +371,14 @@ const scoreStudio = (() => {
   function mix() {
     scoreAudio.mix(project.tracks, project.tick);
     q('tick').setAttribute('aria-pressed', project.tick);
+    $('score-tempo').textContent = project.bpm + ' BPM';
+    $('score-click').setAttribute('aria-pressed', project.tick);
+    $('score-click').title = project.tick ? 'Apagar metrónomo' : 'Encender metrónomo';
+    $('score-click').setAttribute('aria-label', 'Metrónomo · ' + project.bpm + ' BPM');
+    if (engine.score) {
+      playerLabel();
+      if (host.hidden) updateCoach();
+    }
     project.tracks.forEach((t, i) => {
       for (const key of ['solo', 'mute'])
         q('tracks')
@@ -499,12 +525,15 @@ const scoreStudio = (() => {
       draw(i);
     }
     if (document.activeElement !== q('go')) q('go').value = i + 1;
-    q('seek').value = position;
+    $('score-seek').value = q('seek').value = position;
+    const display = 'Compás ' + (i + 1) + ' / ' + count() + (loop ? ' ↻' : '');
+    if ($('score-position').textContent !== display) $('score-position').textContent = display;
     const time = (t) => {
       const sec = Math.floor((t * 15) / project.bpm);
       return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
     };
-    q('clock').textContent = time(position) + ' / ' + time(count() * size());
+    const clock = time(position) + ' / ' + time(count() * size());
+    if (q('clock').textContent !== clock) $('score-clock').textContent = q('clock').textContent = clock;
     q('cursor').style.left = (100 * part) / size() + '%';
     const pulses = q('pulses').children;
     Array.from(pulses).forEach((p, j) =>
@@ -524,11 +553,14 @@ const scoreStudio = (() => {
     playing = false;
     cancelAnimationFrame(frame);
     scoreAudio.stop();
+    engine.scoreState(false);
     q('play').innerHTML = icon('play') + ' Reproducir';
   }
   async function play() {
+    if (playing || !project.tracks.length || !engine.score) return;
     const id = ++revision;
     playing = true;
+    playerLabel();
     if (position >= (loop ? last : count()) * size()) position = loop ? (first - 1) * size() : 0;
     q('play').innerHTML = icon('pause') + ' Preparando…';
     q('status').textContent = '';
@@ -546,6 +578,7 @@ const scoreStudio = (() => {
         },
       );
       if (id !== revision) return;
+      engine.scoreState(true);
       q('play').innerHTML = icon('pause') + ' Pausar';
       function animate() {
         if (!playing) return;
@@ -558,8 +591,55 @@ const scoreStudio = (() => {
       if (id === revision) {
         pause();
         q('status').textContent = 'No pude reproducir las muestras. Revisá la conexión y volvé a intentarlo.';
+        if (host.hidden) toast(q('status').textContent);
       }
     }
   }
-  return { mount, leave: pause };
+  let routes = [];
+  function openMixer(id) {
+    location.hash = 'simulador';
+    jumpTo(id);
+  }
+  function link() {
+    connectScore(routes[selected]?.[0]);
+  }
+  function channelIds() {
+    return [...new Set(routes.flat())].sort((a, b) => a - b);
+  }
+  function inputNotice(id) {
+    if (id >= 16) return '';
+    if (id === scoreAudio.clickChannel)
+      return project.tick ? '' : 'El metrónomo está apagado. Tocá el botón de BPM para activarlo.';
+    if (!routes.some((row) => row.includes(id)))
+      return 'No hay una pista en este canal. Elegí uno de los canales que aparecen arriba de la consola.';
+    const solo = project.tracks.some((t) => t.solo);
+    if (
+      !project.tracks.some((t, i) => routes[i].includes(id) && !t.mute && (!solo || t.solo) && t.volume > 0)
+    )
+      return 'Esta pista no llega a la consola. Revisá Solo, Silenciar y el volumen en Partituras.';
+    return '';
+  }
+  function allTracks() {
+    for (const t of project.tracks) t.mute = t.solo = false;
+    mix();
+    save();
+  }
+  return {
+    mount: () => {
+      if (host.children.length) link();
+      else mount();
+    },
+    play,
+    pause,
+    toggle: () => (playing ? pause() : play()),
+    channelIds,
+    allTracks,
+    inputNotice,
+    get playing() {
+      return playing;
+    },
+    get filtered() {
+      return project.tracks.some((t) => t.mute || t.solo);
+    },
+  };
 })();

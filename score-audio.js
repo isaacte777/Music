@@ -1,25 +1,29 @@
 // Schedule in sixteenths on a shared Web Audio clock, keeping memory independent of song length.
 const scoreAudio = (() => {
   let ctx,
-    master,
     metronome,
     timer,
     session,
     token = 0;
   const sounds = new Map(),
     voices = new Set();
+  const inputs = { guitar: 2, bass: 3, keys: 4, electric: 10, piano: 11 };
+  const clickChannel = 0;
+  function inputFor(instrument, n) {
+    return instrument === 'drums' ? hits[n][0] : inputs[instrument];
+  }
+  function channelsFor(t) {
+    if (t.instrument !== 'drums') return [inputs[t.instrument]];
+    const ids = new Set();
+    for (const bar of t.bars)
+      for (const e of bar.events) for (const n of e.notes) ids.add(inputFor('drums', n));
+    return [...ids].sort((a, b) => a - b);
+  }
   function init() {
     if (ctx) return;
     ctx = engine.audioContext();
-    master = ctx.createGain();
-    master.gain.value = 0.55;
-    const compressor = ctx.createDynamicsCompressor();
-    compressor.threshold.value = -6;
-    compressor.ratio.value = 16;
-    compressor.attack.value = 0.003;
-    master.connect(compressor).connect(ctx.destination);
     metronome = ctx.createGain();
-    metronome.connect(master);
+    metronome.connect(engine.input(clickChannel));
   }
   // Crossfade a stable portion of the sample tail for ties that outlast the recording.
   function sustain(buffer) {
@@ -107,13 +111,10 @@ const scoreAudio = (() => {
   function mix(tracks, tick) {
     if (!session) return;
     const solo = tracks.some((t) => t.solo);
-    tracks.forEach((t, i) =>
-      session.buses[i].gain.setTargetAtTime(
-        t.mute || (solo && !t.solo) ? 0 : t.volume / 100,
-        ctx.currentTime,
-        0.008,
-      ),
-    );
+    tracks.forEach((t, i) => {
+      const level = t.mute || (solo && !t.solo) ? 0 : t.volume / 100;
+      for (const bus of session.buses[i].values()) bus.gain.setTargetAtTime(level, ctx.currentTime, 0.008);
+    });
     metronome.gain.setTargetAtTime(tick ? 1 : 0, ctx.currentTime, 0.005);
   }
   function stop() {
@@ -121,7 +122,7 @@ const scoreAudio = (() => {
     clearInterval(timer);
     for (const src of voices) src.stop();
     voices.clear();
-    if (session) session.buses.forEach((b) => b.disconnect());
+    if (session) for (const track of session.buses) for (const bus of track.values()) bus.disconnect();
     session = null;
   }
   function position() {
@@ -154,6 +155,7 @@ const scoreAudio = (() => {
             const drum = t.instrument === 'drums';
             const event = {
               index,
+              channel: inputFor(t.instrument, n),
               at,
               end: at + Math.min(e.len, size - e.at),
               drum,
@@ -175,11 +177,19 @@ const scoreAudio = (() => {
       }),
     ]);
     if (token !== request) return;
-    const buses = tracks.map(() => {
-      const g = ctx.createGain();
-      g.connect(master);
-      return g;
-    });
+    // Keep per-track solo/volume upstream of the console. A single drum
+    // track fans out to kick, snare, cymbals, two tom groups and hi-hat.
+    const buses = tracks.map(
+      (t) =>
+        new Map(
+          channelsFor(t).map((id) => {
+            const g = ctx.createGain();
+            g.gain.value = 0;
+            g.connect(engine.input(id));
+            return [id, g];
+          }),
+        ),
+    );
     const origin = ctx.currentTime + 0.065 - begin * unit;
     session = { buses, unit, begin, origin, loop, from, to };
     mix(tracks, project.tick);
@@ -217,11 +227,11 @@ const scoreAudio = (() => {
         }
         if (e.end <= lower || (e.drum && e.at < lower)) continue;
         const duration = e.drum ? Math.min(2.5, (to - at) * unit) : (Math.min(e.end, to) - at) * unit;
-        if (duration > 0) hit(e.sound, e.level, buses[e.index], when, duration);
+        if (duration > 0) hit(e.sound, e.level, buses[e.index].get(e.channel), when, duration);
       }
     }
     timer = setInterval(schedule, 25);
     schedule();
   }
-  return { play, stop, mix, position };
+  return { play, stop, mix, position, channelsFor, clickChannel };
 })();

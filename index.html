@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="drums.css?v=seq1" />
     <link rel="stylesheet" href="bass.css?v=seq1" />
     <link rel="stylesheet" href="sequence.css?v=seq1" />
-    <link rel="stylesheet" href="scores.css?v=pdf2" />
+    <link rel="stylesheet" href="scores.css?v=dm3score1" />
   </head>
   <body>
     <header>
@@ -60,6 +60,19 @@
               </button>
             </div>
           </div>
+        </div>
+        <div id="score-banner" hidden>
+          <div class="score-bar-main">
+            <a href="#partituras" title="Volver a Partituras"><span data-icon="score"></span>Partituras</a>
+            <button id="score-back" aria-label="Compás anterior"><span data-icon="left"></span></button>
+            <strong id="score-position"></strong>
+            <button id="score-forward" aria-label="Compás siguiente"><span data-icon="right"></span></button>
+            <input id="score-seek" type="range" min="0" step=".01" aria-label="Posición de la partitura" />
+            <output id="score-clock"></output>
+            <button id="score-click" aria-pressed="false"><span data-icon="metronome"></span><span id="score-tempo"></span></button>
+            <button data-action="exit-score">Volver a la demo</button>
+          </div>
+          <div id="score-inputs"></div>
         </div>
         <div id="sequence-banner" hidden>
           <strong>Tu secuencia</strong><span id="sequence-details"></span>
@@ -134,15 +147,15 @@
     <script src="glossary.js?v=seq1"></script>
     <script src="lessons.js?v=seq1"></script>
     <script src="assets/demo.js?v=seq1"></script>
-    <script src="sound.js?v=seq1"></script>
-    <script src="coaching.js?v=seq1"></script>
+    <script src="sound.js?v=dm3score1"></script>
+    <script src="coaching.js?v=dm3score1"></script>
     <script src="drums.js?v=seq1"></script>
     <script src="bass.js?v=seq1"></script>
     <script src="sequence.js?v=pdf1"></script>
     <script src="assets/tones.js?v=pdf1"></script>
     <script src="score-reader.js?v=pdf2"></script>
-    <script src="score-audio.js?v=pdf1"></script>
-    <script src="scores.js?v=pdf2"></script>
-    <script src="app.js?v=pdf1"></script>
+    <script src="score-audio.js?v=dm3score1"></script>
+    <script src="scores.js?v=dm3score1"></script>
+    <script src="app.js?v=dm3score1"></script>
   </body>
 </html>
