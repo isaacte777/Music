@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
+  score: 'M3 3h12l5 5v14H3zM14 3v6h6M13 16V10l3 1M13 16a2 1.6 0 1 1-4 0 2 1.6 0 1 1 4 0',
   sequence: 'M3 5h5v5H3zm13 0h5v5h-5zM9.5 14h5v5h-5zM3 14v5m18-5v5M12 5v5',
   metronome: 'M3 21 9 3h5l6 18H3zm9-5 8-13M9 16h6',
   download: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
@@ -1174,16 +1175,18 @@ function route() {
   hidePreview();
   clearTimeout(timer);
   $('toast').textContent = '';
-  const target = ['eq', 'manual', 'secuencias'].includes(location.hash.slice(1))
+  const target = ['eq', 'manual', 'secuencias', 'partituras'].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : 'simulador';
   if (target !== 'secuencias') sequencer.leave();
+  if (target !== 'partituras') scoreStudio.leave();
   document.querySelectorAll('main>section').forEach((el) => (el.hidden = el.id !== target));
   document.querySelectorAll('nav a').forEach((el) => el.classList.toggle('active', el.hash === '#' + target));
   window.scrollTo(0, 0);
   if (target === 'simulador') drawGraph();
   else if (engine.playing) engine.toggle();
   if (target === 'secuencias') sequencer.mount();
+  if (target === 'partituras') scoreStudio.mount();
   if (location.hash === '#bateria') openDrums();
   if (location.hash === '#bajo') openBass();
 }

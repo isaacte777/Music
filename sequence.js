@@ -480,6 +480,7 @@ const sequencer = (() => {
     <div class="intro">
       <div><h1>Secuencias</h1><p>Grabá el bajo y la batería por capas o tocá las casillas para escribir el ritmo.</p></div>
       <div class="actions">
+        <a class="btn" href="#partituras">${icon('score')}Cargar PDF</a>
         <button class="btn" data-seq="save-wav">${icon('download')}Descargar WAV</button>
         <button class="btn primary" data-seq="console">${icon('mix')}Mezclar en DM3</button>
       </div>

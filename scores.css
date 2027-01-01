@@ -1,0 +1,489 @@
+#partituras [hidden] {
+  display: none !important;
+}
+#partituras {
+  padding-bottom: 45px;
+  scroll-margin-top: 120px;
+}
+#partituras small,
+#partituras p,
+#sc-page {
+  color: var(--muted);
+  font-size: 13px;
+}
+#partituras small {
+  font-size: 12px;
+}
+#partituras .intro p {
+  font-size: 15px;
+}
+#partituras h2 {
+  font-size: 20px;
+  letter-spacing: -0.55px;
+}
+#partituras input {
+  accent-color: var(--blue);
+  min-width: 0;
+}
+#partituras button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+#partituras .btn {
+  min-height: 39px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+#partituras button[aria-pressed='true'],
+#sc-strip button[aria-current='true'] {
+  background: var(--soft);
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.sc-panel {
+  padding: 22px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shade);
+  min-width: 0;
+}
+.sc-primary {
+  background: #255fef;
+  color: #fff;
+  border-radius: 10px;
+  padding: 0 19px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 620;
+  white-space: nowrap;
+}
+.sc-primary:hover {
+  background: #154fd8;
+}
+#sc-welcome,
+#sc-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+}
+#sc-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px dashed color-mix(in srgb, var(--blue) 42%, var(--card));
+  background: linear-gradient(145deg, var(--card), var(--soft));
+  padding: 40px 14px;
+}
+#sc-drop svg {
+  height: 36px;
+  width: 36px;
+}
+#sc-drop > span:first-child {
+  padding: 14px;
+  border-radius: 18px;
+  color: var(--blue);
+  background: var(--card);
+  border: 1px solid var(--line);
+  margin-bottom: 6px;
+}
+#sc-drop b {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+}
+#sc-drop .sc-primary {
+  margin: 11px 0 5px;
+}
+#sc-drop:hover,
+.dragging .sc-panel {
+  border-color: var(--blue);
+}
+.sc-help {
+  padding: 30px;
+  display: grid;
+  align-content: center;
+  gap: 22px;
+}
+.sc-help > div {
+  display: flex;
+  align-items: start;
+  gap: 14px;
+}
+.sc-help b {
+  background: var(--soft);
+  color: var(--blue);
+  border-radius: 50%;
+  padding: 6px;
+  text-align: center;
+  min-width: 33px;
+}
+.sc-help strong {
+  color: var(--ink);
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+.sc-flex,
+.sc-inline,
+.sc-loop,
+.sc-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sc-flex > small:last-child,
+.sc-flex > button[aria-label^='Eliminar'],
+#sc-page,
+#sc-clock,
+#sc-cancel,
+.sc-loop {
+  margin-left: auto;
+}
+.sc-fields {
+  margin: 15px 0;
+  align-items: end;
+}
+.sc-fields label,
+.sc-inline {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.sc-fields label {
+  flex: 1 0 125px;
+}
+.sc-fields label:first-child {
+  flex: 2 0 180px;
+}
+#sc-import select,
+#partituras input[type='number'] {
+  display: block;
+  padding: 0 9px;
+  height: 42px;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  margin: 4px 0 0;
+  width: 100%;
+}
+#partituras .sc-inline input {
+  width: 74px;
+  margin: 0;
+  height: 37px;
+}
+#sc-status:not(:empty) {
+  margin: 15px 0;
+  padding: 13px;
+  background: var(--soft);
+  border-radius: 10px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+#sc-import {
+  margin-bottom: 16px;
+}
+#sc-title {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 90%;
+  font-size: 17px;
+}
+#sc-info {
+  font-weight: 620;
+  color: var(--ink) !important;
+}
+#sc-warning {
+  margin-top: 6px;
+}
+#sc-play {
+  min-width: 150px;
+}
+#sc-pulses {
+  display: flex;
+  gap: 5px;
+}
+#sc-pulses i {
+  width: 9px;
+  height: 9px;
+  background: var(--line);
+  border-radius: 100%;
+}
+#sc-pulses .on {
+  background: var(--blue);
+  box-shadow: 0 0 0 3px var(--soft);
+}
+#sc-clock,
+#sc-caption {
+  font-weight: 570;
+  font-variant-numeric: tabular-nums;
+}
+#sc-seek {
+  width: 100%;
+  margin: 20px 0 15px;
+  cursor: pointer;
+}
+#sc-layout {
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 2fr);
+  margin-top: 18px;
+  align-items: start;
+}
+.sc-track {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-top: 15px;
+  padding: 14px;
+}
+.sc-track[aria-current='true'] {
+  border-color: var(--blue);
+}
+.sc-track[aria-current='true'] .sc-name {
+  color: var(--blue);
+}
+.sc-track .sc-flex {
+  gap: 6px;
+}
+.sc-track button[data-solo],
+.sc-track button[data-mute] {
+  font-size: 12px;
+  border: 1px solid var(--line);
+  padding: 6px 9px;
+  border-radius: 7px;
+}
+.sc-track input {
+  flex: 1;
+  width: 55px;
+}
+.sc-file-name {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 4px 0 12px;
+}
+.sc-name {
+  font-weight: 660;
+  flex-wrap: wrap;
+  justify-content: start;
+}
+#sc-strip {
+  display: flex;
+  gap: 5px;
+  margin: 20px 0;
+}
+#sc-strip button {
+  background: var(--bg);
+  flex: 1;
+  border-radius: 8px;
+  padding: 6px 4px 9px;
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+}
+#sc-strip span {
+  position: relative;
+  height: 5px;
+}
+#sc-strip i {
+  position: absolute;
+  background: currentColor;
+  border-radius: 2px;
+  height: 100%;
+  opacity: 0.55;
+}
+#sc-chart {
+  margin: 22px 12px 15px 49px;
+  border-right: 1px solid var(--line);
+  position: relative;
+  padding: 8px 0;
+  background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / calc(100% / var(--beats)) 100%;
+}
+.sc-line {
+  height: 33px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(transparent 16px, var(--line) 16px 17px, transparent 17px);
+}
+.sc-line small {
+  position: absolute;
+  right: calc(100% + 16px);
+  font-weight: 650;
+}
+.sc-line b {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  height: 6px;
+  background: var(--soft);
+  box-shadow: inset -3px 0 var(--card);
+  border-radius: 4px;
+}
+.sc-line span {
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: center;
+  font: 600 13px/24px Inter;
+  min-width: 25px;
+  position: relative;
+  z-index: 2;
+  transform: translateX(-45%);
+  border-radius: 7px;
+  padding: 0 3px;
+}
+.sc-line .on,
+.sc-line .on span {
+  background: var(--blue);
+  color: var(--card);
+  border-color: var(--blue);
+}
+#sc-cursor {
+  z-index: 1;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--blue);
+  pointer-events: none;
+  opacity: 0.7;
+}
+#sc-caption {
+  padding: 12px;
+  background: var(--soft);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink) !important;
+}
+#sc-report,
+#sc-formats p {
+  margin-top: 12px;
+}
+#sc-formats {
+  margin-top: 18px;
+}
+#sc-formats summary {
+  font-size: 14px;
+  font-weight: 620;
+  cursor: pointer;
+}
+@media (max-width: 1210px) {
+  nav {
+    gap: 15px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  .tools button + button {
+    padding-left: 10px;
+  }
+}
+@media (max-width: 1080px) {
+  nav a svg {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .tools button span:nth-child(2) {
+    display: none;
+  }
+  #sc-layout {
+    grid-template-columns: 1fr;
+  }
+  #sc-detail {
+    grid-row: 1;
+  }
+  .sc-loop {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  #sc-welcome {
+    grid-template-columns: 1fr;
+  }
+  .sc-panel {
+    padding: 16px;
+  }
+  .sc-flex,
+  .sc-inline,
+  .sc-loop {
+    gap: 7px;
+  }
+  .sc-loop {
+    width: 100%;
+    margin-top: 6px;
+  }
+  #sc-clock {
+    font-size: 12px;
+  }
+  #sc-strip {
+    gap: 3px;
+  }
+  .sc-name small {
+    display: none;
+  }
+  #partituras .intro p {
+    font-size: 14px;
+  }
+  #partituras .btn {
+    padding: 0 9px;
+  }
+  #partituras .sc-inline input {
+    width: 60px;
+    padding: 0 4px;
+  }
+  #sc-strip button {
+    padding-inline: 2px;
+  }
+  .sc-line span {
+    font-size: 10px;
+    min-width: 16px;
+    line-height: 20px;
+    padding: 0 1px;
+  }
+  .sc-line {
+    height: 28px;
+    background-position: 0 -2px;
+  }
+  #sc-chart {
+    margin-left: 38px;
+  }
+  #sc-formats summary {
+    font-size: 13px;
+  }
+  #sc-play {
+    min-width: 133px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 540px) {
+  nav {
+    gap: 4px;
+    justify-content: space-between;
+  }
+  nav a {
+    font-size: clamp(10px, 2.85vw, 13px);
+    white-space: nowrap;
+    letter-spacing: -0.25px;
+  }
+  .sc-track {
+    padding: 10px;
+  }
+  #sc-drop b {
+    font-size: 19px;
+  }
+  #sc-detail h2 {
+    font-size: 17px;
+  }
+  #sc-pulses {
+    gap: 4px;
+  }
+  #sc-pulses i {
+    width: 7px;
+    height: 7px;
+  }
+}
